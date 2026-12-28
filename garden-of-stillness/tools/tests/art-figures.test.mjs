@@ -34,7 +34,7 @@ test('no emote sinks a hand, knee or hem more than three centimetres into the gr
 });
 test('visitors blink and move out of step with one another, the same way on every screen; the guide blinks too', () => {
   const pa = visitorPhase('10000000'.repeat(4)), pb = visitorPhase('a0000000'.repeat(4)); assert.notEqual(pa, pb); assert.equal(pa, visitorPhase('10000000'.repeat(4)));
-  const a = createCharacter(), b = createCharacter(); poseCharacter(a, { time: 1, moving: true, phase: pa }); poseCharacter(b, { time: 1, moving: true, phase: pb }); assert.notEqual(a.arms[0].rotation.x, b.arms[0].rotation.x);
+  const a = createCharacter(), b = createCharacter(); for (const [q, ph] of [[a, pa], [b, pb]]) for (let k = 0; k < 12; k++) { q.group.position.z = -k * .05; poseCharacter(q, { time: 1 + k / 30, moving: true, phase: ph }); } assert.notEqual(a.arms[0].rotation.x, b.arms[0].rotation.x);
   for (const q of [createCharacter(), createCharacter(0, true)]) { const U = skin(q).material.userData.u.uBlink; let shut = 0, open = 0; for (let t = 0; t < 12; t += .03) { poseCharacter(q, { time: t }); if (U.value > .5) shut++; if (U.value === 0) open++; } assert.ok(shut >= 3 && shut < 60 && open > 200, `${shut} shut, ${open} open`); }
 });
 test('only the guide has a cloak to touch, and a touch finds it from the front, back and both sides, never from a step away', () => {
@@ -45,8 +45,20 @@ test('only the guide has a cloak to touch, and a touch finds it from the front, 
 });
 test('the guide walks without his shins or knees coming through the robe', () => {
   const a = createCharacter(0, true), m = skin(a), ex = m.geometry.attributes.ex; const leg = []; for (let i = 0; i < ex.count; i++) if (Math.round(ex.getX(i)) === 0) leg.push(i); let stride = 0, bad = 0, seen = 0;
-  for (let k = 0; k < 90; k++) { poseCharacter(a, { moving: true, time: k * .033, drapedGuide: true }); stride = Math.max(stride, Math.abs(a.legs[0].rotation.x)); a.group.updateMatrixWorld(true); m.skeleton.update(); if (k % 6) continue; const v = V(); for (const i of leg) { v.fromBufferAttribute(m.geometry.attributes.position, i); m.applyBoneTransform(i, v); if (v.y > .30 && v.y < .70 && Math.abs(v.x) < .2) { seen++; if (Math.hypot(v.x, v.z) > .33) bad++; } } }
-  assert.ok(stride > .16 && stride < .28); assert.equal(bad, 0, `${bad} of ${seen} skin points outside the robe`);
+  for (let k = 0; k < 90; k++) { a.group.position.z = -k * .033 * 1.7; poseCharacter(a, { moving: true, time: k * .033, drapedGuide: true }); if (k < 12) continue;  stride = Math.max(stride, Math.abs(a.legs[0].rotation.x)); a.group.updateMatrixWorld(true); m.skeleton.update(); if (k % 6) continue; const v = V(); for (const i of leg) { v.fromBufferAttribute(m.geometry.attributes.position, i); m.applyBoneTransform(i, v); if (v.y > .30 && v.y < .70 && Math.abs(v.x) < .2) { seen++; if (Math.hypot(v.x, v.z) > .33) bad++; } } }
+  assert.ok(stride > .16 && stride < .75); assert.equal(bad, 0, `${bad} of ${seen} skin points outside the robe`);
+});
+test('a planted foot stays where it was put, at a stroll, a walk and a jog; nobody skates, sinks or glides', () => {
+  for (const [v, slip, guide] of [[.6, .06], [1.4, .06], [2.5, .08], [3.6, .10], [5.5, .14], [1.7, .06, true]]) {
+    const a = createCharacter(0x708751, !!guide), hist = [[], []]; let low = 9, bend = 0;
+    for (let k = 0; k < 240; k++) { const t = k / 60; a.group.position.z = -v * t; poseCharacter(a, { time: t, moving: true, drapedGuide: !!guide }); a.group.updateMatrixWorld(true); if (k < 60) continue; for (let i = 0; i < 2; i++) { const sole = a.ankles[i].localToWorld(V(0, -.086, 0)), toe = a.ankles[i].localToWorld(V(0, -.086, -.13)); hist[i].push([toe.z, Math.min(sole.y, toe.y)]); low = Math.min(low, sole.y, toe.y); bend = Math.max(bend, a.knees[i].rotation.x); } }
+    // the lowest part of each contact is the foot bearing weight: it may not travel
+    for (const h of hist) { let run = [], worst = 0, stood = 0; const flush = () => { if (run.length > 4) { const z = run.slice(1, -1); worst = Math.max(worst, Math.max(...z) - Math.min(...z)); stood++; } run = []; }; for (const [z, y] of h) { if (y < .018) run.push(z); else flush(); } assert.ok(stood >= 2, `${v} m/s: ${stood} footfalls`); assert.ok(worst < slip, `${v} m/s: a standing foot slid ${worst.toFixed(3)} m`); }
+    assert.ok(low > -.03, `${v} m/s: sole ${low.toFixed(3)} m below the ground`); assert.ok(bend <= .001);
+  }
+  // standing still is still; a jump from place to place is not a stride; turning on the spot takes small steps
+  const a = createCharacter(); poseCharacter(a, { time: 0 }); a.group.position.set(40, 0, 40); poseCharacter(a, { time: .03, moving: true }); assert.ok(Math.abs(a.legs[0].rotation.x) < .05);
+  let step = 0; for (let k = 1; k < 90; k++) { a.group.rotation.y = k * .05; poseCharacter(a, { time: .03 + k / 60 }); step = Math.max(step, Math.abs(a.knees[0].rotation.x)); } assert.ok(step > .15 && step < 1.2, 'turning ' + step); for (let k = 0; k < 90; k++) poseCharacter(a, { time: 2 + k / 60 }); assert.ok(Math.abs(a.legs[0].rotation.x) < .01);
 });
 test('the band sits on its benches with feet on the floor, and moves', () => {
   const s = buildStage({ scene: new T.Scene(), ground: () => 1 }); s.update(0, true); for (const { actor, instrument, pose } of s.musicians) { const hip = instrument.worldToLocal(actor.pelvis.localToWorld(V(0, -.105, 0))); near(hip.y, .37); near(hip.z, -.51); for (const q of actor.ankles) near(instrument.worldToLocal(q.localToWorld(V(0, -.086, 0))).y, 0); assert.equal(actor.group.matrixAutoUpdate, true, pose); }

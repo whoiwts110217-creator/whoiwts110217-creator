@@ -1,6 +1,7 @@
 // People of the garden: shapes and looks live in art/people.js; the poses below are the game's own.
 // Coordinates: feet at y=0, face forward along -Z, height approximately 1.78m.
 import * as T from './vendor/three.module.min.js';
+import {measureSteps,walk} from './stride.js';
 export {createCharacter} from './art/people.js';
 // Scalp cap follows the head surface rather than stacking separate spheres around
 // the forehead. Front hairline, temples and back are shaped independently.
@@ -21,19 +22,15 @@ function hairCap(style,steps=32,rings=11){
 export const distantHairGeometry=hairCap(0,12,6);
 export function poseCharacter(actor,{moving=false,time=0,seated=false,emote='',swimming=false,phase=0,drapedGuide=false}={}){
  const {pelvis,chest,head,arms,elbows,wrists,legs,knees,ankles,pie,book}=actor;
- const t=time+phase,beat=Math.sin(t*5),walk=moving?Math.sin(t*5.4):0,robeStride=drapedGuide&&actor.guide;
+ const t=time+phase,beat=Math.sin(t*5);
  const {joints,previousPose}=actor;
- const previous=actor.poseTime!=null;
+ const previous=actor.poseTime!=null,steps=measureSteps(actor,previous?time-actor.poseTime:1,phase);
  if(previous)for(let i=0;i<joints.length;i++){const r=joints[i].rotation,k=i*3;previousPose[k]=r.x;previousPose[k+1]=r.y;previousPose[k+2]=r.z;}
  const yBefore=pelvis.position.y,dt=actor.poseTime==null?1:Math.max(.001,Math.min(.15,time-actor.poseTime));actor.poseTime=time;
- pelvis.position.y=.84;pelvis.rotation.set(0,0,0);chest.rotation.set(0,0,0);head.rotation.set(0,0,0);
+ pelvis.position.y=.84;pelvis.rotation.set(0,0,0);chest.rotation.set(Math.sin(t*1.5)*.013,0,0);head.rotation.set(0,0,0);
  pie.visible=false;book.visible=false;
- for(let i=0;i<2;i++){
-   const s=i?1:-1;arms[i].rotation.set(s*walk*.44,0,s*.07);elbows[i].rotation.set(.12+Math.max(0,s*walk)*.3,0,0);wrists[i].rotation.set(0,0,0);
-   legs[i].rotation.set(s*walk*.42*(robeStride?.62:1),0,0);knees[i].rotation.set(-Math.max(0,-s*walk)*.55*(robeStride?.48:1),0,0);ankles[i].rotation.set(Math.max(0,-s*walk)*.1*(robeStride?.7:1),0,0);
- }
- if(moving)pelvis.position.y+=Math.abs(walk)*.023;
- else chest.rotation.x=Math.sin(t*1.5)*.013;
+ for(let i=0;i<2;i++){const s=i?1:-1;arms[i].rotation.set(0,0,s*.07);elbows[i].rotation.set(.12,0,0);wrists[i].rotation.set(0,0,0);legs[i].rotation.set(0,0,0);knees[i].rotation.set(0,0,0);ankles[i].rotation.set(0,0,0);}
+ const striding=seated||swimming||emote==='rest'||emote==='flight'?0:walk(actor,steps,{moving,robe:drapedGuide&&actor.guide});
  {const blink=Math.max(0,1-Math.abs(((t+0.7)%4.3+4.3)%4.3-.15)/.13),g=t*.37+actor.joints.length;actor.look?.(['prayer','pray','kneel'].includes(emote)?1:emote==='rest'?.8:blink,Math.sin(Math.floor(g)*12.9)*.10*(g%1>.1?1:0),Math.sin(Math.floor(g)*7.1)*.05);}
  if(swimming&&!actor.guide){pelvis.position.y=.84+Math.sin(t*3.6)*.035;chest.rotation.x=.09+Math.sin(t*3.6)*.025;for(let i=0;i<2;i++){const s=i?1:-1,w=Math.sin(t*4.5+s*Math.PI/2);arms[i].rotation.set(-.65+w*.24,0,s*(.65+.20*w));elbows[i].rotation.set(-1.15+.18*w,0,0);legs[i].rotation.x=.20+s*w*.16;knees[i].rotation.x=-.35;}}
  if(seated||emote==='rest'){pelvis.position.y=.47;for(let i=0;i<2;i++){legs[i].rotation.x=Math.PI/2;knees[i].rotation.x=-Math.PI/2;arms[i].rotation.x=.36;elbows[i].rotation.x=.6;}}
@@ -61,5 +58,5 @@ export function poseCharacter(actor,{moving=false,time=0,seated=false,emote='',s
    case 'playkeys':both(-.55,-.68,.10);wrists[0].rotation.x=beat*.10;wrists[1].rotation.x=-beat*.10;break;
    case 'playdrums':both(-.66,-.65,.10);elbows[0].rotation.x+=beat*.22;elbows[1].rotation.x-=beat*.22;break;
  }
- if(previous){const a=1-Math.exp(-dt*15);for(let i=0;i<joints.length;i++){const j=joints[i],k=i*3,x=previousPose[k],y=previousPose[k+1],z=previousPose[k+2];j.rotation.x=x+(j.rotation.x-x)*a;j.rotation.y=y+(j.rotation.y-y)*a;j.rotation.z=z+(j.rotation.z-z)*a;}pelvis.position.y=yBefore+(pelvis.position.y-yBefore)*a;}
+ if(previous){const a=1-Math.exp(-dt*(15+(emote?0:75*striding)));for(let i=0;i<joints.length;i++){const j=joints[i],k=i*3,x=previousPose[k],y=previousPose[k+1],z=previousPose[k+2];j.rotation.x=x+(j.rotation.x-x)*a;j.rotation.y=y+(j.rotation.y-y)*a;j.rotation.z=z+(j.rotation.z-z)*a;}pelvis.position.y=yBefore+(pelvis.position.y-yBefore)*a;}
 }
