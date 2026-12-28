@@ -174,6 +174,12 @@ s=s.replace("player.level==='flight'?.0026:.0042;","player.level==='flight'?.002
 R("with hardware acceleration.';throw e;}","with hardware acceleration.';import('./plain-reader.js').then(r=>r.openPlainReader(load)).catch(()=>{});throw e;}")
 R("addEventListener('pagehide',savePosition);","addEventListener('pagehide',savePosition);carePicture(canvas,{save:savePosition,load,text:loadText,plain:()=>import('./plain-reader.js').then(r=>r.openPlainReader(load)).catch(()=>{})});")
 R("import {createGardenAir,airMix} from './garden-air.js';","import {createGardenAir,airMix} from './garden-air.js';\nimport {carePicture} from './picture-care.js';")
+# overhead the paths ran on past the ring in blunt stubs, and one loop doubled the main path: draw and stand on tidy ones; planting still keeps clear of the old
+R("function strip(points,width,ma=m.path){const ribbon=terrainRibbon(points,width,H,{lift:.065+pathLayer++*.003});","const walkTriangles=[];function strip(points,width,ma=m.path,drawn=points){const lift=.065+pathLayer++*.003;for(const y of terrainRibbon(points,width,H,{lift}).triangles)pathTriangles.push(y);if(!drawn)return;const ribbon=terrainRibbon(drawn,width,H,{lift});points=drawn;for(const y of ribbon.triangles)walkTriangles.push(y);")
+R("g.computeVertexNormals();for(const y of ribbon.triangles)pathTriangles.push(y);pathGeos","g.computeVertexNormals();pathGeos")
+R("strip(line(0,-14,0,-29),2.8);strip(line(-30,0,30,0),2.6);","strip(line(0,-14,0,-29),2.8,m.path,line(0,-14,0,-25));strip(line(-30,0,30,0),2.6,m.path,line(-25,0,25,0));")
+R("strip(Array.from({length:26},(_,i)=>{let r=25+i*1.2,k=a+Math.sin(i*.18)*.1;return [r*Math.cos(k),r*Math.sin(k)];}),1.55,mat(0xbba481));}","const spur=Array.from({length:26},(_,i)=>{let r=25+i*1.2,k=a+Math.sin(i*.18)*.1;return [r*Math.cos(k),r*Math.sin(k)];});strip(spur,1.55,mat(0xbba481),q===1?null:spur);}")
+R("pathHeight=createTerrainHeightSampler(pathTriangles,()=>null);","pathHeight=createTerrainHeightSampler(walkTriangles,()=>null);")
 import os
 O=os.environ.get('OUT',O)
 if os.environ.get('TIMING'):

@@ -108,12 +108,12 @@ for(let j=0;j<rings;j++)for(let i=0;i<seg;i++){let a=landPoint(i,j),b=landPoint(
 let landGeo=new T.BufferGeometry();landGeo.setAttribute('position',new T.Float32BufferAttribute(terrainP,3));landGeo.setAttribute('color',new T.Float32BufferAttribute(terrainC,3));landGeo.computeVertexNormals();terrainHeight=createTerrainHeightSampler(landGeo.attributes.position.array,ground);
 // Ocean has animated stylized wave lines and bright teal near the island.
 const pathTriangles=[];let pathLayer=0;
-function strip(points,width,ma=m.path){const ribbon=terrainRibbon(points,width,H,{lift:.065+pathLayer++*.003});const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(ribbon.positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(ribbon.uv,2));g.setIndex(ribbon.indices);g.computeVertexNormals();for(const y of ribbon.triangles)pathTriangles.push(y);pathGeos.push([g,width]);pathLines.push({pts:points,w:width});}
+const walkTriangles=[];function strip(points,width,ma=m.path,drawn=points){const lift=.065+pathLayer++*.003;for(const y of terrainRibbon(points,width,H,{lift}).triangles)pathTriangles.push(y);if(!drawn)return;const ribbon=terrainRibbon(drawn,width,H,{lift});points=drawn;for(const y of ribbon.triangles)walkTriangles.push(y);const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(ribbon.positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(ribbon.uv,2));g.setIndex(ribbon.indices);g.computeVertexNormals();pathGeos.push([g,width]);pathLines.push({pts:points,w:width});}
 const line=(x1,z1,x2,z2,n=30)=>Array.from({length:n+1},(_,i)=>[x1+(x2-x1)*i/n,z1+(z2-z1)*i/n]);
 const arc=(r,start=0,end=Math.PI*2,n=100)=>Array.from({length:n+1},(_,i)=>{let a=start+(end-start)*i/n;return [r*Math.cos(a),r*Math.sin(a)];});
-strip(line(0,13,0,75),3.8);strip(line(0,-14,0,-29),2.8);strip(line(-30,0,30,0),2.6);strip(arc(25),2.2);strip(arc(56),1.5,mat(0xaa946f));
-for(let q=0;q<4;q++){const a=q*Math.PI/2;strip(Array.from({length:26},(_,i)=>{let r=25+i*1.2,k=a+Math.sin(i*.18)*.1;return [r*Math.cos(k),r*Math.sin(k)];}),1.55,mat(0xbba481));}
-pathHeight=createTerrainHeightSampler(pathTriangles,()=>null);canvas.dataset.pathTriangles=String(pathTriangles.length/9);
+strip(line(0,13,0,75),3.8);strip(line(0,-14,0,-29),2.8,m.path,line(0,-14,0,-25));strip(line(-30,0,30,0),2.6,m.path,line(-25,0,25,0));strip(arc(25),2.2);strip(arc(56),1.5,mat(0xaa946f));
+for(let q=0;q<4;q++){const a=q*Math.PI/2;const spur=Array.from({length:26},(_,i)=>{let r=25+i*1.2,k=a+Math.sin(i*.18)*.1;return [r*Math.cos(k),r*Math.sin(k)];});strip(spur,1.55,mat(0xbba481),q===1?null:spur);}
+pathHeight=createTerrainHeightSampler(walkTriangles,()=>null);canvas.dataset.pathTriangles=String(pathTriangles.length/9);
 const rockRows=[];
 function coastRock(g,x,y,z,sx,sy,sz,yaw){inst(g,m.rock,x,y,z,sx,sy,sz,yaw);rockRows.push({vertices:g.attributes.position.array,x,y,z,sx,sy,sz,yaw});}
 for(let i=0;i<180;i++){let a=range(0,Math.PI*2),r=radius(a)*range(.84,.99),x=Math.cos(a)*r,z=Math.sin(a)*r,sz=range(.3,1.5);coastRock(geo.low,x,H(x,z)-.09,z,sz,sz*range(.3,.85),sz*1.3,range(0,6));}
