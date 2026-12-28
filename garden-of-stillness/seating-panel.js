@@ -39,7 +39,7 @@ export function mountSeatingPanel({grid,direction,summary,feedback,refresh,chair
   }
  }
  heading('ENTRANCE · LIBRARY STAIRS');
- const undo=doc.createElement('button');undo.type='button';undo.id='undoChair';undo.hidden=true;refresh.after?.(undo);
+ const undo=doc.createElement('button');undo.type='button';undo.id='undoChair';undo.hidden=true;refresh.after?.(' ',undo);
  const undoNow=()=>undoState(lastMove,chairs.rows,player,{shared:presence.state==='shared',occupied:c=>presence.chairOccupied(c),blocked:p=>presence.spaceOccupied(p)});
  undo.onclick=async()=>{const u=undoNow();if(!active||busy||!u.can)return;const m=lastMove;busy=true;feedback.textContent='Putting it back…';update();
   const result=await presence.community('moveChair',{chair:m.id,slot:m.from.slot,orientation:m.from.orientation,expectedRev:u.row.rev});if(!result.error)lastMove=null;if(!active)return;busy=false;feedback.textContent=result.error||'Chair '+(m.id+1)+' is back where it was.';update();};

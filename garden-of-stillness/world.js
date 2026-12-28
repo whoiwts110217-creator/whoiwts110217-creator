@@ -863,7 +863,7 @@ function frameIsland(now,out,layer){
  SH.uT.value=time;const air=cameraView==='aerial';syncHiddenLoreVisibility(island3.sea.lore,player,{flightAuthorized:flightAllowed,winged:player.level==='flight'&&flightAllowed,cameraView,rescuing:rescue.active,shoreRadius:radius});SH.uFogK.value=air?.0011:player.level==='flight'?.0022:.0030;
  heavens.update(cam,renderer.getPixelRatio());{const c=cam.position,within=Math.abs(c.x)<6.7&&Math.abs(c.z)<13.1&&c.y<16;church.zones.in.visible=within||layer!=='upper'||c.z>11&&c.z<64&&Math.abs(c.x)<4+(c.z-11)*.75;church.zones.out.visible=out||!within;furnishChurch(church.zones.in.visible,within||layer!=='upper'||isInside(player.x,player.z),layer);}const f=air?{x:0,y:1,z:0}:{x:player.x,y:feet(player.x,player.z),z:player.z};
  rig.frame(f.x,f.y,f.z,now,layer!=='lower',quality==='battery'?260:quality==='sharp'?60:100);
- for(const g of island3.grass){g.visible=out&&!air&&quality!=='battery';g.geometry.instanceCount=Math.round(g.userData.full*(quality==='sharp'?1:.45+.45*adaptive));}
+ for(const g of island3.grass){g.visible=out&&!air;g.geometry.instanceCount=Math.round(g.userData.full*(quality==='sharp'?1:quality==='battery'?.4:.45+.45*adaptive));}
  if(out){const e=cam.matrixWorld.elements,key=(e[8]*9|0)+','+(e[10]*9|0)+','+(cam.position.x/1.5|0)+','+(cam.position.z/1.5|0)+quality;if(key!==gardenKey&&now-gardenAt>90||now-gardenAt>900){gardenAt=now;gardenKey=key;cam.updateMatrixWorld();island3.garden.update(cam,quality==='battery'?.5:quality==='sharp'?1.35:.72+.28*adaptive);}}
 }
 load.hidden=true;if(!navigator.connection?.saveData)setTimeout(()=>{const idle=window.requestIdleCallback||(f=>setTimeout(f,600));idle(()=>{if(!document.hidden)getBible().catch(()=>{});});},9000);requestAnimationFrame(tick);
