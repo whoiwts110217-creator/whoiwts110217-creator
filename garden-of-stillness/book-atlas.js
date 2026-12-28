@@ -1,7 +1,8 @@
 // Exact per-volume artwork packed into modest texture pages.
 // Invisible original cover hit planes retain their distinct book IDs and
 // location; only the visible rendering is merged.
-export const COVER_W=256,COVER_H=320,GUTTER=4,MAX_COLS=4,MAX_ROWS=4;
+import {surface} from './art/engine.js';
+export const COVER_W=320,COVER_H=424,GUTTER=4,MAX_COLS=4,MAX_ROWS=4;
 const CELL_W=COVER_W+2*GUTTER,CELL_H=COVER_H+2*GUTTER;
 export function layoutCoverPages(count){
  if(!Number.isInteger(count)||count<0)throw new TypeError('Invalid cover count.');
@@ -16,7 +17,7 @@ export function layoutCoverPages(count){
 export function coverAtlasUV(page,tile,u,v){
  return [(tile.x+u*COVER_W)/page.width,1-(tile.y+(1-v)*COVER_H)/page.height];
 }
-export function createCoverAtlas(T,room,entries,drawCover,makeCanvas=()=>document.createElement('canvas')){
+export function createCoverAtlas(T,room,entries,drawCover,later=f=>f(),makeCanvas=()=>document.createElement('canvas')){
  const pages=layoutCoverPages(entries.length),draws=[],point=new T.Vector3();
  for(const page of pages){
   const canvas=makeCanvas();canvas.width=page.width;canvas.height=page.height;const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Cover artwork canvas unavailable.');
@@ -26,14 +27,14 @@ export function createCoverAtlas(T,room,entries,drawCover,makeCanvas=()=>documen
    // Each original cover has flat-colored outer edges. Fill the small
    // surrounding gutter with that exact color to prevent neighboring bleed.
    ctx.fillStyle=entry.color;ctx.fillRect(tile.x-GUTTER,tile.y-GUTTER,CELL_W,CELL_H);
-   ctx.drawImage(drawCover(entry),tile.x,tile.y,COVER_W,COVER_H);
+   later(()=>ctx.drawImage(drawCover(entry),tile.x,tile.y,COVER_W,COVER_H));
    proxy.updateMatrix();const geo=proxy.geometry,p=geo.attributes.position,uv=geo.attributes.uv,offset=positions.length/3;
    for(let k=0;k<p.count;k++){point.fromBufferAttribute(p,k).applyMatrix4(proxy.matrix);positions.push(point.x,point.y,point.z);uvs.push(...coverAtlasUV(page,tile,uv.getX(k),uv.getY(k)));}
    for(let k=0;k<geo.index.count;k++)indices.push(offset+geo.index.getX(k));
   }
-  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.magFilter=T.LinearFilter;
+  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.magFilter=T.LinearFilter;texture.anisotropy=8;later(()=>{texture.needsUpdate=true;});
   const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);geometry.computeBoundingSphere();
-  const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({map:texture,side:T.FrontSide}));mesh.name='Scripture cover atlas';room.add(mesh);draws.push(mesh);
+  const mesh=new T.Mesh(geometry,surface(new T.MeshStandardMaterial({map:texture,roughness:.52,side:T.FrontSide}),{key:'cover',gp:false,bump:0,code:'float au=smoothstep(.14,.40,diffuseColor.r-diffuseColor.b)*smoothstep(.16,.42,diffuseColor.g)*smoothstep(.02,.16,diffuseColor.r-diffuseColor.g);met=au*.55;rough=-au*.26;glow=diffuseColor.rgb*.42;'}));mesh.name='Scripture cover atlas';mesh.receiveShadow=false;room.add(mesh);draws.push(mesh);
  }
  return {draws,layout:pages,coverCount:entries.length};
 }
