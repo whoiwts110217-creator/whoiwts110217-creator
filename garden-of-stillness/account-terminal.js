@@ -30,6 +30,7 @@ export function setTerminalStatus(container,status){
  const signed=status==='signed-in',guest=status==='guest';
  message.textContent=signed?'Signed in. You may explore normally or sign out.':guest?'You are visiting as a guest. No account is required.':'Sign-in status is unavailable. The garden is still available.';
  signin.hidden=signed;signout.hidden=guest;
+ if(globalThis.document?.documentElement?.dataset?.preview!==undefined){message.textContent='This is a private preview, so there is nothing to sign in to. Shared visits, chat and accounts belong to the live garden.';signin.hidden=signout.hidden=true;}
  cont.textContent=signed?'Continue exploring':'Continue as guest';
  return true;
 }

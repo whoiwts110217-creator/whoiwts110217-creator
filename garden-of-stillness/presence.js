@@ -17,6 +17,8 @@ import {createRescueAngel,remoteRescuePose,RESCUE_LANDING} from './shore-rescue.
 function key(){let a=new Uint8Array(16);crypto.getRandomValues(a);return Array.from(a).map(v=>v.toString(16).padStart(2,'0')).join('');}
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const angular=(a,b)=>{let d=((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;return a+d;};
+// A private preview has no shared-world server behind it: say so, and never knock on a door that isn't there.
+export const PREVIEW=globalThis.document?.documentElement?.dataset?.preview!==undefined;const ask=PREVIEW?()=>Promise.reject(Error('preview')):(...a)=>fetch(...a);
 export function visitorPhase(id){return parseInt(id.slice(0,8),16)/0xffffffff*40;}
 function floorDistance(a,b){return a.level===b.level||surfaceLevel(a.level)&&surfaceLevel(b.level)?Math.hypot(a.x-b.x,a.z-b.z):a.level==='flight'||b.level==='flight'?Math.hypot(a.x-b.x,a.z-b.z,((a.flightY??0)-(b.flightY??0))):Infinity;}
 export function makePresence({scene,player,ground,positionY,statusElement,onChairs=()=>{},onSnapshot=()=>{},getChairVersion=()=>0,onSeatDenied=()=>{},onLiveEvent=()=>{},onRoundTrip=()=>{},onFlightDenied=()=>{},cloudStyle={}}){
@@ -77,7 +79,7 @@ export function makePresence({scene,player,ground,positionY,statusElement,onChai
   crowd.update(batch.map(r=>{const p=r.shown;return {x:p.x,y:Number.isFinite(p.rescueY)?p.rescueY:p.level==='flight'&&Number.isFinite(p.flightY)?p.flightY:positionY(p.x,p.z,p.level),z:p.z,yaw:p.yaw,color:r.color,variant:r.variant,phase:r.phase,seated:p.seated||p.level==='water',walking:p.walking,emote:p.emote};}),time);
  }
 
- const status=(v,count=1)=>{network=v;let label=v==='shared'?count+' / '+MAX_PLAYERS+' sessions':v==='full'?'World full · solo':v==='closed'?'Lobby paused · solo':v==='restricted'?'Shared access restricted · solo':v==='alone'?'Alone · private island':v==='solo'?'Solo · reconnecting':'Joining shared world…';if(statusElement.textContent!==label)statusElement.textContent=label;hudData(statusElement,'network',v);hudData(statusElement,'count',v==='shared'?count:1);};
+ const status=(v,count=1)=>{network=v;let label=v==='shared'?count+' / '+MAX_PLAYERS+' sessions':v==='full'?'World full · solo':v==='closed'?'Lobby paused · solo':v==='restricted'?'Shared access restricted · solo':v==='alone'?'Alone · private island':v==='solo'?PREVIEW?'Private preview · solo':'Solo · reconnecting':'Joining shared world…';if(statusElement.textContent!==label)statusElement.textContent=label;hudData(statusElement,'network',v);hudData(statusElement,'count',v==='shared'?count:1);};
  if(alone)closed=true;status(alone?'alone':'connecting');
  function releaseModel(r){if(!r.model)return;avatarGroup.remove(r.model.group);if(r.model.dispose)r.model.dispose();else for(let m of new Set(r.model.parts.map(o=>o.material)))m.dispose();r.model=null;}
  // A confirmed owner removal must disappear immediately, even if an older
@@ -116,7 +118,7 @@ export function makePresence({scene,player,ground,positionY,statusElement,onChai
   try{
    let ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),5000);
    let r;const sentSeq=++seq;const sentPrivacy=rememberedGuest.snapshot();const sentPosition={x:player.x,z:player.z,level:player.level,yaw:player.yaw,seated:player.seated===true,...(player.level==='flight'?{flightY:player.flightY}:{})};
-   try{r=await fetch('/api/presence',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,secret,seq:sentSeq,chairs:true,chairVersion:getChairVersion(),position:sentPosition,seatClaim:player.seatClaim||null,privacyNotice:1,...sentPrivacy,follow:player.followTarget||'',followAllowed}),signal:ctrl.signal,cache:'no-store'});}finally{clearTimeout(timer);}
+   try{r=await ask('/api/presence',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,secret,seq:sentSeq,chairs:true,chairVersion:getChairVersion(),position:sentPosition,seatClaim:player.seatClaim||null,privacyNotice:1,...sentPrivacy,follow:player.followTarget||'',followAllowed}),signal:ctrl.signal,cache:'no-store'});}finally{clearTimeout(timer);}
    let d=await r.json();if(closed||life!==lifecycle)return;if(d.status==='flight-denied'){onFlightDenied();pendingFull=true;return;}if(['full','closed','restricted'].includes(d.status)){status(d.status);pendingFull=false;nextFullAt=0;serverGuide=null;guideWalker.reset();local=initialGuide([player],Date.now());shown={...local};syncRemote([]);onLiveEvent(null);return;}
    if(!r.ok||d.status!=='shared'||!Array.isArray(d.players)||d.guide?.id!==GUIDE_ID)throw Error('not shared');
    const accepted=d.acceptedSeq===undefined||d.acceptedSeq===sentSeq;
@@ -134,7 +136,7 @@ export function makePresence({scene,player,ground,positionY,statusElement,onChai
   if(alone||closed||inflight||pendingFull||document.hidden||!motionNearby())return;
   const life=lifecycle;inflight=true;let retryFull=false;const requestStart=performance.now();
   try{
-   const ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),1800);let r;try{r=await fetch('/api/motion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,secret,seq:++seq,position:{x:player.x,z:player.z,level:player.level,yaw:player.yaw,seated:false}}),signal:ctrl.signal,cache:'no-store'});}finally{clearTimeout(t);}
+   const ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),1800);let r;try{r=await ask('/api/motion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,secret,seq:++seq,position:{x:player.x,z:player.z,level:player.level,yaw:player.yaw,seated:false}}),signal:ctrl.signal,cache:'no-store'});}finally{clearTimeout(t);}
    const d=await r.json();if(closed||life!==lifecycle)return;
    if(!r.ok||d.status!=='shared'||!Array.isArray(d.players)){retryFull=r.status!==429;return;}
    onRoundTrip('motion',requestStart,performance.now());syncRemote(d.players,d.serverTime);status('shared',d.count);
@@ -204,7 +206,7 @@ export function makePresence({scene,player,ground,positionY,statusElement,onChai
   updateFar(distant,time);drawRemoteBoats(visible,time);hudData(statusElement,'detailModels',retained.filter(r=>r.model).length);
   return {state:network,others:shared.size,guide:shown,shadows};
  }
- async function community(action,params={}){if(network!=='shared')return {error:'Join the shared world to use community features.'};try{let r=await fetch(action==='report'?'/api/moderation':action.startsWith('bulletin')||action==='hostNote'?'/api/bulletin':'/api/community',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,secret,action,...params}),cache:'no-store'}),d=await r.json();if(Array.isArray(d.chairs))onChairs(d.chairs,d.chairVersion);return d;}catch{return {error:'Community temporarily unavailable. Try again.'};}}
+ async function community(action,params={}){if(network!=='shared')return {error:'Join the shared world to use community features.'};try{let r=await ask(action==='report'?'/api/moderation':action.startsWith('bulletin')||action==='hostNote'?'/api/bulletin':'/api/community',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,secret,action,...params}),cache:'no-store'}),d=await r.json();if(Array.isArray(d.chairs))onChairs(d.chairs,d.chairVersion);return d;}catch{return {error:'Community temporarily unavailable. Try again.'};}}
  function chairOccupied(c){return [...shared.values()].some(r=>r.target.level===(c.level||'upper')&&r.target.seated&&Math.hypot(r.target.x-c.x,r.target.z-c.z)<.65);}
  function spaceOccupied(p){return [...shared.values()].some(r=>r.target.level==='upper'&&Math.hypot(r.target.x-p.x,r.target.z-p.z)<.73);}
  function notifyRescue(){if(!serverGuide){pendingLocalReturn={id,seq:++localReturn};}else heartbeat();}
