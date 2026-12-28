@@ -91,8 +91,13 @@ export function animateTrail(markers,dt,walkable){
   return m.alpha>0||m.target;
  });
 }
+// A small faceted eight-pointed star, the same star that is painted on the church vault.
+function starGeometry(T){
+ const p=[],n=16;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,b=(i+1)/n*Math.PI*2,r=k=>k%2?.36:k%4?.68:1.15,A=[Math.cos(a)*r(i),0,Math.sin(a)*r(i)],B=[Math.cos(b)*r(i+1),0,Math.sin(b)*r(i+1)];p.push(0,.42,0,...B,...A,0,-.42,0,...A,...B);}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals();return g;
+}
 export function createCompanionTrail(T,scene,walkable,positionY,{color=0xffd257,scale=.128,height=.16,name='Personal golden companion trail',routeOptions={},pointOptions={}}={}){
- const geometry=new T.OctahedronGeometry(1,0),material=new T.MeshBasicMaterial({color,transparent:true,opacity:.86,depthWrite:false});
+ const geometry=starGeometry(T),material=new T.MeshBasicMaterial({color,transparent:true,opacity:.86,depthWrite:false});
  const mesh=new T.InstancedMesh(geometry,material,32);mesh.count=0;mesh.visible=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;mesh.name=name;scene.add(mesh);
  const dummy=new T.Object3D();let markers=[],elapsed=1,lastPlayerLevel=null;
  return {frame({player,guide,dt,time,visible}){

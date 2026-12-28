@@ -8,7 +8,8 @@ import {createSmoothWalkers,GUIDE as GUIDE_TUNE,guideCorners} from './smooth-wal
 import {groundActor} from './contact-visuals.js';
 import * as T from './vendor/three.module.min.js';
 import {initialGuide,advanceRescueGuide,GUIDE_ID,MAX_PLAYERS,surfaceLevel,waterLevel,WATER_LEVEL,pathTo,NAV_NODES} from './guide.js';
-import {createCharacter,poseCharacter,distantHairGeometry} from './characters.js';
+import {createCharacter,poseCharacter} from './characters.js';
+import {createCrowd} from './art/crowd.js';
 import {chooseDetailVisitors} from './refinement.js';
 import {followEligible,PICK_RANGE} from './social-follow.js';
 import {createCanoeModel,fallingCanoePose} from './canoe.js';
@@ -16,7 +17,6 @@ import {createRescueAngel,remoteRescuePose,RESCUE_LANDING} from './shore-rescue.
 function key(){let a=new Uint8Array(16);crypto.getRandomValues(a);return Array.from(a).map(v=>v.toString(16).padStart(2,'0')).join('');}
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const angular=(a,b)=>{let d=((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;return a+d;};
-const headGeo=new T.SphereGeometry(.134,12,8),limbGeo=new T.CylinderGeometry(.07,.09,.45,7),torsoGeo=new T.CylinderGeometry(.18,.25,.67,8),legGeo=new T.CylinderGeometry(.065,.085,.62,7),boxGeo=new T.BoxGeometry(1,1,1);
 export function visitorPhase(id){return parseInt(id.slice(0,8),16)/0xffffffff*40;}
 function floorDistance(a,b){return a.level===b.level||surfaceLevel(a.level)&&surfaceLevel(b.level)?Math.hypot(a.x-b.x,a.z-b.z):a.level==='flight'||b.level==='flight'?Math.hypot(a.x-b.x,a.z-b.z,((a.flightY??0)-(b.flightY??0))):Infinity;}
 export function makePresence({scene,player,ground,positionY,statusElement,onChairs=()=>{},onSnapshot=()=>{},getChairVersion=()=>0,onSeatDenied=()=>{},onLiveEvent=()=>{},onRoundTrip=()=>{},onFlightDenied=()=>{},cloudStyle={}}){
@@ -42,17 +42,8 @@ export function makePresence({scene,player,ground,positionY,statusElement,onChai
  let showVisitors=true,alone=false,followAllowed=true;try{showVisitors=localStorage.getItem('garden-show-visitors')!=='off';alone=localStorage.getItem('garden-alone')==='on';followAllowed=localStorage.getItem('garden-follow-allowed')!=='off';}catch{}
  function setShowVisitors(v){showVisitors=v===true;if(!showVisitors&&player.followTarget){player.followTarget='';heartbeat();}avatarGroup.visible=showVisitors;try{localStorage.setItem('garden-show-visitors',showVisitors?'on':'off');}catch{}}
  avatarGroup.visible=showVisitors;
- // Near visitors retain a full model; a batch of low-poly avatars represents the rest.
- const remoteParts=[
-  {g:torsoGeo,x:0,y:1.10,z:0,w:1,h:1,d:.72,kind:'cloth'},
-  {g:headGeo,x:0,y:1.59,z:-.007,w:.94,h:1.13,d:.84,kind:'skin'},
-  {g:distantHairGeometry,x:0,y:1.487,z:0,w:1,h:1,d:1,kind:'hair'},
-  {g:limbGeo,x:-.30,y:1.09,z:0,w:1,h:1.13,d:1,kind:'cloth',a:-1},
-  {g:limbGeo,x:.30,y:1.09,z:0,w:1,h:1.13,d:1,kind:'cloth',a:1},
-  {g:legGeo,x:-.11,y:.36,z:0,w:1,h:1,d:1,kind:'legs',a:1},
-  {g:legGeo,x:.11,y:.36,z:0,w:1,h:1,d:1,kind:'legs',a:-1}
- ];
- const farModels=remoteParts.map(p=>{let m=new T.MeshLambertMaterial({color:0xffffff,flatShading:false});let o=new T.InstancedMesh(p.g,m,63);o.count=0;o.frustumCulled=false;avatarGroup.add(o);return o;});
+ // Near visitors retain a full model; the rest are the same sculpted figures, thinned out and drawn together.
+ const crowd=createCrowd(avatarGroup,MAX_PLAYERS-1);
  const dummy=new T.Object3D(),instanceTint=new T.Color();
  // Water visitors are actual remote occupants, rendered with batched hulls.
  // One model prototype supplies component geometry for all 63 possible guests.
@@ -82,20 +73,8 @@ export function makePresence({scene,player,ground,positionY,statusElement,onChai
  // Share a single ground sample, direction and gait calculation across the
  // seven parts of each distant visitor. Colors are immutable per part and
  // visitor: update a color buffer only if an occupied slot actually changes.
- const farColors=remoteParts.map(()=>new Array(MAX_PLAYERS-1));
  function updateFar(batch,time){
-  const poses=batch.map(r=>{const p=r.shown;return {p,color:r.color,seated:p.seated||p.level==='water',c:Math.cos(p.yaw),sn:Math.sin(p.yaw),walk:p.walking?Math.sin(time*6.5+r.phase)*.24:0,y:Number.isFinite(p.rescueY)?p.rescueY:p.level==='flight'&&Number.isFinite(p.flightY)?p.flightY:positionY(p.x,p.z,p.level)};});
-  for(let k=0;k<farModels.length;k++){
-   const o=farModels[k],part=remoteParts[k],colors=farColors[k];o.count=poses.length;o.visible=poses.length>0;if(!poses.length)continue;let changed=false;
-   for(let i=0;i<poses.length;i++){
-    const {p,color,seated,c,sn,walk,y}=poses[i];
-    dummy.position.set(p.x+c*part.x+sn*part.z,y+part.y*(seated?.75:1)-(seated?.20:0),p.z-sn*part.x+c*part.z);
-    dummy.rotation.set(seated&&part.kind==='legs'?-1.05:walk*(part.a||0),p.yaw,0);dummy.scale.set(part.w,part.h,part.d);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix);
-    const tint=part.kind==='cloth'?color:part.kind==='skin'?0xc29b77:part.kind==='hair'?0x534036:0x81735d;
-    if(colors[i]!==tint){colors[i]=tint;o.setColorAt(i,instanceTint.set(tint));changed=true;}
-   }
-   o.instanceMatrix.needsUpdate=true;if(changed&&o.instanceColor)o.instanceColor.needsUpdate=true;
-  }
+  crowd.update(batch.map(r=>{const p=r.shown;return {x:p.x,y:Number.isFinite(p.rescueY)?p.rescueY:p.level==='flight'&&Number.isFinite(p.flightY)?p.flightY:positionY(p.x,p.z,p.level),z:p.z,yaw:p.yaw,color:r.color,variant:r.variant,phase:r.phase,seated:p.seated||p.level==='water',walking:p.walking,emote:p.emote};}),time);
  }
 
  const status=(v,count=1)=>{network=v;let label=v==='shared'?count+' / '+MAX_PLAYERS+' sessions':v==='full'?'World full · solo':v==='closed'?'Lobby paused · solo':v==='restricted'?'Shared access restricted · solo':v==='alone'?'Alone · private island':v==='solo'?'Solo · reconnecting':'Joining shared world…';if(statusElement.textContent!==label)statusElement.textContent=label;hudData(statusElement,'network',v);hudData(statusElement,'count',v==='shared'?count:1);};
@@ -162,7 +141,7 @@ export function makePresence({scene,player,ground,positionY,statusElement,onChai
   }catch{retryFull=true;}finally{if(life===lifecycle){inflight=false;if(retryFull){lastResponse=0;pendingFull=true;}flushFull();}}
  }
  let timer=null;function schedule(){if(alone||closed||document.hidden)return;clearTimeout(timer);const near=motionNearby(),delay=presencePollDelay(near,network,shared.size+1);timer=setTimeout(async()=>{if(!pendingFull&&motionNearby()&&Date.now()-lastResponse<1500)await motion();else await heartbeat(false);schedule();},delay);}heartbeat().finally(schedule);
- function leave(){if(closed)return;closed=true;pendingFull=false;nextFullAt=0;clearTimeout(urgentTimer);urgentTimer=null;player.followTarget='';serverGuide=null;target=null;local=initialGuide([player],Date.now());guideWalker.reset();lifecycle++;inflight=false;clearTimeout(timer);syncRemote([]);drawRemoteRescues([],0,player);onLiveEvent(null);for(const model of farModels)model.count=0;drawRemoteBoats([],0);try{navigator.sendBeacon('/api/presence',new Blob([JSON.stringify({id,secret,seq:++seq,leave:true})],{type:'application/json'}));}catch{}}
+ function leave(){if(closed)return;closed=true;pendingFull=false;nextFullAt=0;clearTimeout(urgentTimer);urgentTimer=null;player.followTarget='';serverGuide=null;target=null;local=initialGuide([player],Date.now());guideWalker.reset();lifecycle++;inflight=false;clearTimeout(timer);syncRemote([]);drawRemoteRescues([],0,player);onLiveEvent(null);crowd.clear();drawRemoteBoats([],0);try{navigator.sendBeacon('/api/presence',new Blob([JSON.stringify({id,secret,seq:++seq,leave:true})],{type:'application/json'}));}catch{}}
  addEventListener('pagehide',leave);
  function resume(){if(alone||document.hidden)return;if(closed){closed=false;lifecycle++;lastResponse=0;serverGuide=null;target=null;local=initialGuide([player],Date.now());guideWalker.reset();shown={...local};status('connecting');}clearTimeout(timer);heartbeat().finally(schedule);}
  addEventListener('pageshow',e=>{if(e.persisted)resume();});
@@ -196,7 +175,7 @@ export function makePresence({scene,player,ground,positionY,statusElement,onChai
   guideWalker.step(dt);
   if(target){const g=guideWalker.get(GUIDE_ID);shown=g?{...target,x:g.x,z:g.z,yaw:g.yaw,level:g.level,walking:g.walking,walkPhase:g.walkPhase,emote:g.emote,emoteLocalUntil:g.emote==='wave'?now+100:0}:blend(shown,target,dt);place(companion,shown,dt,time,visibleLevel(shown)&&Math.hypot(cameraPosition.x-shown.x,cameraPosition.z-shown.z)>.82);hudData(statusElement,'guideRendered',[shown.x.toFixed(2),shown.z.toFixed(2),shown.level].join(','));hudData(statusElement,'guideRenderedEmote',shown.emote||'');}
   const shadows=companion.group.visible?[shown]:[];
-  if(!showVisitors){drawRemoteRescues([],time,cameraPosition);for(const model of farModels)model.count=0;drawRemoteBoats([],time);return {state:network,others:shared.size,guide:shown,shadows};}
+  if(!showVisitors){drawRemoteRescues([],time,cameraPosition);crowd.clear();drawRemoteBoats([],time);return {state:network,others:shared.size,guide:shown,shadows};}
   let visible=[],landingY;for(let r of shared.values()){let p=r.target,p0=r.shown;
    if(p.level==='flight')r.rescueMeta=null;const meta=p.level==='flight'?null:p.rescue||r.rescueMeta;r.rescueFrame=meta?remoteRescuePose(meta,serverClock.now(),landingY??=positionY(RESCUE_LANDING.x,RESCUE_LANDING.z,'upper')):null;
    // A real return heartbeat can arrive just before the delayed observer has
