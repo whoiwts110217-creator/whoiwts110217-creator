@@ -29,6 +29,12 @@ test('every emote keeps every joint finite, knees bend only backward, elbows nev
 test('hands meet in prayer, and are lifted above the head when raised', () => {
   for (const [e, f] of [['pray', a => a.wrists.map(w => w.getWorldPosition(V()))], ['hands', a => a.wrists.map(w => w.getWorldPosition(V()))]]) { const a = createCharacter(0x708751); poseCharacter(a, { time: 1, emote: e }); a.group.updateMatrixWorld(true); const [l, r] = f(a); if (e === 'pray') { assert.ok(l.distanceTo(r) < .09, 'wrists ' + l.distanceTo(r)); assert.ok(l.z < -.2); } else assert.ok(l.y > 1.68 && r.y > 1.68, 'raised to ' + l.y); }
 });
+test('a hand over the heart rests on the chest, a listening hand is at the ear, an open greeting shows both palms, and no two gestures are the same', () => {
+  const posed = e => { const a = createCharacter(0x708751); for (let k = 0; k < 40; k++) poseCharacter(a, { time: k / 20, emote: e }); a.group.updateMatrixWorld(true); return a; }, palm = (a, i) => a.wrists[i].localToWorld(V(0, -.09, 0));
+  const h = palm(posed('heart'), 1); assert.ok(h.distanceTo(V(-.06, 1.28, -.16)) < .06, 'heart ' + h.toArray()); assert.ok(palm(posed('listen'), 1).distanceTo(V(.17, 1.56, -.05)) < .09);
+  const g = posed('greeting'); for (const i of [0, 1]) { const p = palm(g, i); assert.ok(Math.abs(p.x) > .38 && p.z < -.25 && p.y > 1 && p.y < 1.25, 'open ' + p.toArray()); }
+  const all = EMOTES.filter(e => !['thank', 'kneel'].includes(e.id)).map(e => { const a = posed(e.id); return [e.id, a.joints.flatMap(j => [j.rotation.x, j.rotation.y, j.rotation.z])]; }); for (const [n, p] of all) for (const [m, q] of all) if (n < m) assert.ok(p.reduce((s, v, i) => s + Math.abs(v - q[i]), 0) > .06, n + ' looks like ' + m);
+});
 test('no emote sinks a hand, knee or hem more than three centimetres into the ground', () => {
   for (const e of EMOTES.map(q => q.id)) { const a = createCharacter(0x708751); for (let t = 0; t < 2; t += .1) poseCharacter(a, { time: t, emote: e }); const b = box(a); assert.ok(b.min.y > -.03, e + ' reaches ' + b.min.y.toFixed(3)); }
 });

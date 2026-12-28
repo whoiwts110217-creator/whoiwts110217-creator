@@ -37,11 +37,12 @@ export function poseCharacter(actor,{moving=false,time=0,seated=false,emote='',s
  // Articulation faces -Z; positive X brings a hanging arm toward the face.
  const hand=(i,a,e,z=0)=>{arms[i].rotation.set(-a,0,z);elbows[i].rotation.x=-e;};
  const both=(a,e,z=.17)=>{hand(0,a,e,z);hand(1,a,e,-z);};
+ const set=(i,a,az,e,ez,w,wy,wz)=>{arms[i].rotation.set(a,0,az);elbows[i].rotation.set(e,0,ez);wrists[i].rotation.set(w,wy,wz);};
  // Both hands brought together in front: the elbows turn the forearms in, and the wrists turn the palms back to face each other.
  const palms=(reach,bend,inward,wrist)=>{for(let i=0;i<2;i++){const s=i?-1:1;arms[i].rotation.set(reach,0,s*.20);elbows[i].rotation.set(bend,0,s*inward);wrists[i].rotation.set(0,0,s*wrist);}};
  switch(String(emote).toLowerCase()){
    case 'flight':chest.rotation.x=-.12;head.rotation.x=.08;for(let i=0;i<2;i++){const side=i?1:-1;arms[i].rotation.z=side*.23;elbows[i].rotation.x=.19;legs[i].rotation.x=-.16;knees[i].rotation.x=-.16;ankles[i].rotation.x=.1;}break;
-   case 'wave':case 'greeting': arms[1].rotation.set(.30,0,1.35);elbows[1].rotation.set(.25,0,1.18+beat*.20);wrists[1].rotation.set(0,1.45,beat*.10);head.rotation.z=.07;break;
+   case 'wave': arms[1].rotation.set(.30,0,1.35);elbows[1].rotation.set(.25,0,1.18+beat*.20);wrists[1].rotation.set(0,1.45,beat*.10);head.rotation.z=.07;break;
    case 'nod': head.rotation.x=.19*Math.sin(t*4);break;
    case 'bow': case 'thank':case 'thanks':chest.rotation.x=-.25-Math.sin(t*2)*.12;head.rotation.x=-.10;both(-.26,-.55,.17);break;
    case 'prayer':case 'pray':case 'kneel': pelvis.position.y=.38;for(let i=0;i<2;i++){legs[i].rotation.x=.80;knees[i].rotation.x=-2.28;ankles[i].rotation.x=-1.20;}palms(.62,1.75,.63,-.64);head.rotation.x=-.20;break;
@@ -53,8 +54,9 @@ export function poseCharacter(actor,{moving=false,time=0,seated=false,emote='',s
    case 'hands':case 'raise':case 'praise':both(-2.42+Math.sin(t*1.4)*.05,-.42,-.20);head.rotation.x=.16;chest.rotation.z=Math.sin(t*2)*.03;break;
    case 'sing':both(-.72,-1.02-Math.sin(t*1.7)*.08,-.34);head.rotation.x=.12;chest.rotation.z=Math.sin(t*2)*.04;break;
    case 'breathe':chest.rotation.x=Math.sin(t*1.3)*.035;both(-.08,-.16,-.12-.08*Math.sin(t*1.3));break;
-   case 'listen':head.rotation.z=.13;head.rotation.y=Math.sin(t)*.05;hand(1,-.3,-.65,-.13);break;
-   case 'heart':both(-.8,-1.48,.38);head.rotation.x=-.08;break;
+   case 'listen':set(1,1.96,.86,2.43,-.48,-.22,-.24,.22);head.rotation.z=-.10;head.rotation.y=.10+Math.sin(t*.8)*.05;break;
+   case 'heart':set(1,.45,-.10,2.25,-.91,.41,-.94,0);head.rotation.x=-.10;chest.rotation.x=-.02+Math.sin(t*1.5)*.013;break;
+   case 'greeting':{const o=Math.sin(t*1.6)*.05;set(1,.28,.47+o,1.53,.23,-.21,-1.16,.67);set(0,.23,-.42-o,1.5,-.30,-.21,1.10,-.50);head.rotation.x=-.05;break;}
    case 'playkeys':both(-.55,-.68,.10);wrists[0].rotation.x=beat*.10;wrists[1].rotation.x=-beat*.10;break;
    case 'playdrums':both(-.66,-.65,.10);elbows[0].rotation.x+=beat*.22;elbows[1].rotation.x-=beat*.22;break;
  }
