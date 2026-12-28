@@ -55,13 +55,15 @@ export function showFirstEntry({doc=document,win=window,root=doc.getElementById(
   e.stopImmediatePropagation();if(!['Enter',' '].includes(e.key)||!overlay.contains(e.target))e.preventDefault();
  }
  function visibility(){previous=null;overlay.classList.toggle('entry-hidden',doc.hidden);}
+ // The words, the light and the veil keep the same clock as the opening itself, so none of it can pass while a slow phone is still getting ready.
+ function keepTime(){try{for(const a of overlay.getAnimations({subtree:true})){a.pause();a.currentTime=elapsed;}}catch{}}
  function frame(now){
   if(closed)return;if(!doc.hidden){// A phone still building its first pictures may pause for seconds. Those pauses are not reading time.
-  if(previous!==null)elapsed+=Math.min(120,Math.max(0,now-previous));previous=now;if(introPhase(elapsed)==='complete'){close();return;}}else previous=null;raf=win.requestAnimationFrame(frame);
+  if(previous!==null)elapsed+=Math.min(120,Math.max(0,now-previous));previous=now;keepTime();if(introPhase(elapsed)==='complete'){close();return;}}else previous=null;raf=win.requestAnimationFrame(frame);
  }
  enter.addEventListener('click',close);skip.addEventListener('click',close);
  doc.addEventListener('keydown',guard,true);doc.addEventListener('visibilitychange',visibility);visibility();
  enter.focus({preventScroll:true});
- if(!reduced)raf=win.requestAnimationFrame(frame);
+ if(!reduced)keepTime();if(!reduced)raf=win.requestAnimationFrame(frame);
  return {close,get active(){return !closed;}};
 }

@@ -180,6 +180,8 @@ R("g.computeVertexNormals();for(const y of ribbon.triangles)pathTriangles.push(y
 R("strip(line(0,-14,0,-29),2.8);strip(line(-30,0,30,0),2.6);","strip(line(0,-14,0,-29),2.8,m.path,line(0,-14,0,-25));strip(line(-30,0,30,0),2.6,m.path,line(-25,0,25,0));")
 R("strip(Array.from({length:26},(_,i)=>{let r=25+i*1.2,k=a+Math.sin(i*.18)*.1;return [r*Math.cos(k),r*Math.sin(k)];}),1.55,mat(0xbba481));}","const spur=Array.from({length:26},(_,i)=>{let r=25+i*1.2,k=a+Math.sin(i*.18)*.1;return [r*Math.cos(k),r*Math.sin(k)];});strip(spur,1.55,mat(0xbba481),q===1?null:spur);}")
 R("pathHeight=createTerrainHeightSampler(pathTriangles,()=>null);","pathHeight=createTerrainHeightSampler(walkTriangles,()=>null);")
+# The library and the boat are out of sight at first: have their materials made ready quietly, so no first step into a room stutters.
+R("load.hidden=true;if(!navigator","load.hidden=true;setTimeout(()=>{try{renderer.compileAsync(scene,cam).catch(()=>{});}catch{}},400);if(!navigator")
 import os
 O=os.environ.get('OUT',O)
 if os.environ.get('TIMING'):

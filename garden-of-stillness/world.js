@@ -866,6 +866,6 @@ function frameIsland(now,out,layer){
  for(const g of island3.grass){g.visible=out&&!air;g.geometry.instanceCount=Math.round(g.userData.full*(quality==='sharp'?1:quality==='battery'?.4:.45+.45*adaptive));}
  if(out){const e=cam.matrixWorld.elements,key=(e[8]*9|0)+','+(e[10]*9|0)+','+(cam.position.x/1.5|0)+','+(cam.position.z/1.5|0)+quality;if(key!==gardenKey&&now-gardenAt>90||now-gardenAt>900){gardenAt=now;gardenKey=key;cam.updateMatrixWorld();island3.garden.update(cam,quality==='battery'?.5:quality==='sharp'?1.35:.72+.28*adaptive);}}
 }
-load.hidden=true;if(!navigator.connection?.saveData)setTimeout(()=>{const idle=window.requestIdleCallback||(f=>setTimeout(f,600));idle(()=>{if(!document.hidden)getBible().catch(()=>{});});},9000);requestAnimationFrame(tick);
+load.hidden=true;setTimeout(()=>{try{renderer.compileAsync(scene,cam).catch(()=>{});}catch{}},400);if(!navigator.connection?.saveData)setTimeout(()=>{const idle=window.requestIdleCallback||(f=>setTimeout(f,600));idle(()=>{if(!document.hidden)getBible().catch(()=>{});});},9000);requestAnimationFrame(tick);
 const firstEntryOverlay=beginEntry();if(!firstEntryOverlay)openReturnedAccount();
 refreshFlightPermission();refreshOwnerVisitorPermission();setInterval(()=>{if(!document.hidden&&(flightAllowed||player.level==='flight'))refreshFlightPermission();},12000);
