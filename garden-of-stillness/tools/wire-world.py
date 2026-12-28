@@ -61,7 +61,7 @@ R("if(showOutdoor){updateFoliageDetail(now);staticGardenCull.update(cam);}celest
 cut("const richerLook=createRicherLook","load.hidden=true;","""let gardenAt=-1,gardenKey='';
 const camAt=new T.Vector3();
 function frameIsland(now,out,layer){
- SH.uT.value=time;const air=cameraView==='aerial';SH.uFogK.value=air?.0011:player.level==='flight'?.0026:.0042;
+ SH.uT.value=time;const air=cameraView==='aerial';SH.uFogK.value=air?.0004:player.level==='flight'?.0026:.0042;
  heavens.update(cam,renderer.getPixelRatio());{const c=cam.position,within=Math.abs(c.x)<6.7&&Math.abs(c.z)<13.1&&c.y<16;church.zones.in.visible=within||layer!=='upper'||c.z>11&&c.z<64&&Math.abs(c.x)<4+(c.z-11)*.75;church.zones.out.visible=out||!within;furnishChurch(church.zones.in.visible,within||layer!=='upper'||isInside(player.x,player.z),layer);}const f=air?{x:0,y:1,z:0}:{x:player.x,y:feet(player.x,player.z),z:player.z};
  rig.frame(f.x,f.y,f.z,now,layer!=='lower',quality==='battery'?260:quality==='sharp'?60:100);
  for(const g of island3.grass){g.visible=out&&!air;g.geometry.instanceCount=Math.round(g.userData.full*(quality==='sharp'?1:quality==='battery'?.4:.45+.45*adaptive));}
@@ -171,7 +171,7 @@ R("load.hidden=true;requestAni","load.hidden=true;if(!navigator.connection?.save
 R("const island=island3.island","buildWisps({scene,lore:island3.sea.lore,stones:DISCOVERIES,ground:H});try{const c=localStorage.getItem(WISP_CALM);setCalm(c?c==='on':matchMedia('(prefers-reduced-motion: reduce)').matches);}catch{}const island=island3.island")
 R("import {buildDiscoveries,","import {buildWisps,setCalm,isCalm,WISP_CALM} from './art/wisps.js';\nimport {buildDiscoveries,")
 R("$('skyLight').value=skyLight;","$('calmEffects').checked=isCalm();$('calmEffects').onchange=e=>{setCalm(e.target.checked);try{localStorage.setItem(WISP_CALM,e.target.checked?'on':'off');}catch{}};$('skyLight').value=skyLight;")
-s=s.replace("player.level==='flight'?.0026:.0042;","player.level==='flight'?.0022:.0030;");assert '.0030;' in s
+s=s.replace("player.level==='flight'?.0026:.0042;","player.level==='flight'?.0014:.0030;");assert '.0030;' in s
 R("with hardware acceleration.';throw e;}","with hardware acceleration.';import('./plain-reader.js').then(r=>r.openPlainReader(load)).catch(()=>{});throw e;}")
 R("addEventListener('pagehide',savePosition);","addEventListener('pagehide',savePosition);carePicture(canvas,{save:savePosition,load,text:loadText,plain:()=>import('./plain-reader.js').then(r=>r.openPlainReader(load)).catch(()=>{})});")
 R("import {createGardenAir,airMix} from './garden-air.js';","import {createGardenAir,airMix} from './garden-air.js';\nimport {carePicture} from './picture-care.js';")

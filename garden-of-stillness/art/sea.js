@@ -11,11 +11,11 @@ export function buildSea(scene, radius) {
    void main(){vec3 V=cameraPosition-w;float D=length(V);V/=D;float e=.05+D*.004;float h=hgt(w.xz);vec2 gr=vec2(hgt(w.xz+vec2(e,0.))-h,hgt(w.xz+vec2(0.,e))-h)/e;float calm=1./(1.+D*.018);vec3 n=normalize(vec3(-gr.x*.62*calm,1.,-gr.y*.62*calm));
     float a=atan(w.z,w.x),r=length(w.xz),d=r-shoreR(a);float dep=max(d-.35+.25*(h-.8),0.)*.19;vec3 L=uSunD;
     float ca=1.-abs(texture(uN,vec3(w.xz*.21+t*.012,t*.03)).r+texture(uN,vec3(w.xz*.29-t*.010,t*.037+.5)).r-1.);ca=pow(ca,9.)*exp(-dep*1.2);
-    vec3 sand=vec3(.60,.46,.30)*(.75+.35*texture(uN,vec3(w.xz*.4,.2)).r)+vec3(1.,.8,.45)*ca*.55;vec3 deep=mix(mix(vec3(.010,.17,.20),vec3(.010,.040,.135),smoothstep(3.,24.,d)),mix(vec3(.012,.50,.44),vec3(.020,.135,.335),smoothstep(1.,31.,d)),uDay);vec3 body=mix(sand,deep,1.-exp(-dep*vec3(2.4,1.25,.95)));body+=vec3(.02,.32,.27)*pow(max(dot(V,-L),0.),3.)*max(h-.7,0.)*1.6;
-    float F=.02+.98*pow(1.-max(dot(n,V),0.),5.);vec3 rr=reflect(-V,n);rr.y=abs(rr.y)+.02;rr=normalize(rr);vec3 sc=skyBase(rr,L);vec4 k=cloudAt(rr);sc=mix(sc,cloudCol(k,rr,L),k.a*.9);vec3 c=mix(body,sc,F);
+    vec3 sand=vec3(.68,.47,.21)*(.75+.35*texture(uN,vec3(w.xz*.4,.2)).r)+vec3(1.,.8,.45)*ca*.55;vec3 deep=mix(mix(vec3(.010,.17,.20),vec3(.010,.040,.135),smoothstep(3.,24.,d)),mix(vec3(.010,.56,.47),vec3(.008,.115,.36),smoothstep(2.,38.,d)),uDay);vec3 body=mix(sand,deep,1.-exp(-dep*vec3(2.4,1.25,.95)));body+=vec3(.02,.32,.27)*pow(max(dot(V,-L),0.),3.)*max(h-.7,0.)*1.6;
+    float F=.02+mix(.80,.30,uDay)*pow(1.-max(dot(n,V),0.),5.);vec3 rr=reflect(-V,n);rr.y=abs(rr.y)+mix(.05,.16,uDay);rr=normalize(rr);vec3 sc=skyBase(rr,L);vec4 k=cloudAt(rr);sc=mix(sc,cloudCol(k,rr,L),k.a*.9);vec3 c=mix(body,sc,F);
     float sp=pow(max(dot(rr,L),0.),420.)*7.+pow(max(dot(rr,L),0.),60.)*.35;c+=mix(vec3(1.,.70,.34),vec3(1.,.92,.74)*.7,uDay)*sp;
     float w1=sin(t*.55+a*9.)*.5+.5,line=d-.2-w1*1.5-(texture(uN,vec3(w.xz*.17,t*.01)).r-.5)*1.8;float lace=texture(uN,vec3(w.xz*.62,t*.05)).a*.8+texture(uN,vec3(w.xz*1.7,.3)).b*.5;float fo=smoothstep(.55,.0,abs(line))*smoothstep(.30,.75,lace+.25)+smoothstep(3.4,.4,line)*step(0.,line)*smoothstep(.72,1.05,lace)*.8;float cap=smoothstep(1.02,1.14,h)*smoothstep(.45,.85,lace)*smoothstep(10.,26.,d)*.55;float rim=smoothstep(RE-3.2,RE-.2,r)*smoothstep(.25,.8,lace+.25);c=mix(c,mix(vec3(1.02,.93,.88),vec3(1.05,1.22,1.12),uDay),clamp(fo+cap+rim*.8,0.,1.)*.92);
-    float q=1.-exp(-pow(D*uFogK,1.35)),s=pow(max(dot(-V,L),0.),5.);c=mix(c,mix(uFogA,uFogB,s),q*.8);gl_FragColor=vec4(c,1.);
+    float q=1.-exp(-pow(D*uFogK,1.35)),s=pow(max(dot(-V,L),0.),5.);c=mix(c,mix(uFogA,uFogB,s),q*mix(.8,.22,uDay));gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`.replaceAll('RE', RE.toFixed(1)) })); sea.position.y = WL; sea.name = 'Sea'; sea.renderOrder = 2; /* after the boats, whose lids keep it out */ scene.add(sea);
