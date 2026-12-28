@@ -31,7 +31,7 @@ vec2 paneUV(vec3 p,float side){return side<.5?vec2((p.z+13.)/26.,.75+clamp((p.y-
 vec3 sunThrough(vec3 p){float tx=(-6.52-p.x)/uSunD.x,tz=(13.-p.z)/uSunD.z;vec3 a=p+uSunD*tx,b=p+uSunD*tz;bool w=tx<tz;vec3 q=w?a:b;vec2 uv=paneUV(q,w?0.:3.);vec3 c=textureLod(uPanes,uv,0.).rgb;return c*(w?step(abs(q.z),12.9)*step(q.y,7.4):step(abs(q.x),6.9)*step(q.y,14.9));}
 // what a polished surface sees: the lit glass on the walls around it
 vec3 paneMirror(vec3 p,vec3 r,float rough){vec3 q=clamp(p,vec3(-6.4,0.,-12.8),vec3(6.4,20.,12.8));float tx=(sign(r.x)*6.52-q.x)/(abs(r.x)<1e-4?1e-4:r.x),tz=(sign(r.z)*13.-q.z)/(abs(r.z)<1e-4?1e-4:r.z);bool w=tx<tz;float t=w?tx:tz;vec3 h=q+r*t;vec2 uv=paneUV(h,w?(r.x<0.?0.:1.):(r.z<0.?2.:3.));float lod=clamp(log2(max(rough*rough*t*150.,1.)),0.,6.);return textureLod(uPanes,uv,lod).rgb*(w?step(h.y,7.5):step(abs(h.x),7.)*step(h.y,15.))*step(1.,h.y);}
-float gInd=0.,gBel=0.,gShade=0.;
+float gInd=0.,gBel=0.,gShade=0.,gDry=0.;// gDry: how much of the surroundings' mirror image to leave out
 `;
 const sc = T.ShaderChunk;
 {
@@ -56,7 +56,8 @@ const sc = T.ShaderChunk;
     #ifdef USE_CLEARCOAT
     vec3 cN=inverseTransformDirection(geometryClearcoatNormal,viewMatrix),cR=reflect(-wV,cN);vec3 cm=textureCubeUV(uRoom,cR,material.clearcoatRoughness).rgb*(.25+lm*1.5);if(gInd>.5)cm+=paneMirror(vWP,cR,material.clearcoatRoughness)*uGlass*1.5;clearcoatRadiance+=cm*inn;
     #endif
-   }}`);
+   }
+   radiance*=1.-gDry;}`);
   // air between you and it: cool away from the sun, gold towards it
   f = f.replace('#include <opaque_fragment>', `#include <opaque_fragment>
   {vec3 vv=vWP-cameraPosition;float dd=length(vv),in2=max(gInd,gBel);float k=1.-exp(-pow(dd*uFogK,1.35)*mix(1.,.62,smoothstep(2.,24.,vWP.y)));float s=pow(max(dot(vv/max(dd,.01),uSunD),0.),5.);gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(uFogA,uFogB,s),k*(1.-in2));}`).replace('#include <fog_fragment>', '');

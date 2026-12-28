@@ -79,6 +79,8 @@ export function buildLibrary({scene}){
  collisions.push({x1:-1.6,x2:1.6,z1:-31.5,z2:-29.9});stations.push({kind:'index',x:0,z:-29,r:3,name:'Library index'});
  for(const s of [-1,1])collisions.push({x1:s*1.98-.17,x2:s*1.98+.17,z1:-31.93,z2:-31.53});
  for(const z of [-33.8,-39.2])for(const s of [-1,1])collisions.push({x1:s<0?-16.75:15.98,x2:s<0?-15.98:16.75,z1:z-1.5,z2:z+1.5});
+ // The end wall carries a deep window and a sign; a visitor stops in front of them, not inside them.
+ collisions.push({x1:-17,x2:17,z1:-42.4,z2:-41.3});
  const made=buildHall({room,stairs,floor,top:TOP_Y,stair:STAIR,treads:stairTreads(),stairHeight,collections:COLLECTIONS,shelf:bookShelfLocation,themes:THEMES,tables,count:BOOKS.length,entry:libraryEntryPanels(),collisions,names:BOOKS});
  const covers=createCoverAtlas(T,room,coverEntries,e=>coverArtwork(e.name,e.i,e.collection),later);
  room.visible=false;
