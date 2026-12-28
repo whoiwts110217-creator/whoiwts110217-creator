@@ -1,8 +1,10 @@
 // Everyone who is further away: the same four sculpted figures, thinned out, drawn together in four calls and posed on the graphics chip.
 import { T, surface } from './engine.js';
 import { PAINT, LOOK, TONES, HAIRS, EYES, dye } from './people.js';
-const file = await fetch(new URL('./crowd.bin', import.meta.url)).then(r => { if (!r.ok) throw Error('The figures did not load.'); return r.arrayBuffer(); });
-const hl = new DataView(file).getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 8, hl))), B0 = 8 + hl;
+// Only people far away need this file, so losing it must never keep anyone out of the garden: one more try, then go on without.
+const far = () => fetch(new URL('./crowd.bin', import.meta.url)).then(r => { if (!r.ok) throw Error('The figures did not load.'); return r.arrayBuffer(); });
+const file = await far().catch(far).catch(() => null);
+const hl = file && new DataView(file).getUint32(4, true), head = file && JSON.parse(new TextDecoder().decode(new Uint8Array(file, 8, hl))), B0 = 8 + hl;
 const POSE = `
 attribute vec4 ex,jw;attribute vec3 iTone,iCloth,iHair;attribute vec4 iPose;attribute vec3 iMove;varying vec3 vGP,vNw,vTone,vCloth,vHair;varying vec4 vEx;
 void bendX(inout vec3 p,inout vec3 n,vec3 c,float a){float k=cos(a),s=sin(a);vec3 d=p-c;p=c+vec3(d.x,d.y*k-d.z*s,d.y*s+d.z*k);n=vec3(n.x,n.y*k-n.z*s,n.y*s+n.z*k);}
@@ -13,6 +15,7 @@ void stand(inout vec3 p,inout vec3 n){float s=p.x<0.?-1.:1.,w=iMove.x*s,one=iMov
 // which way each gesture bends hip, knee, shoulder, elbow; how far the arms open; one arm only
 const GESTURE = { wave: [0, 0, .35, 2.0, 1.25, 1], greeting: [0, 0, .35, 2.0, 1.25, 1], pray: [.80, -2.28, .65, 1.5, -.30, 0], prayer: [.80, -2.28, .65, 1.5, -.30, 0], kneel: [.80, -2.28, .65, 1.5, -.30, 0], clap: [0, 0, .75, 1.18, -.16, 0], raise: [0, 0, 2.5, .36, .42, 0], hands: [0, 0, 2.5, .36, .42, 0], praise: [0, 0, 2.5, .36, .42, 0], sing: [0, 0, 1.9, .5, .5, 0], read: [0, 0, .59, 1.21, -.22, 0], reading: [0, 0, .59, 1.21, -.22, 0], bow: [0, 0, .26, .55, -.12, 0], thank: [0, 0, .5, 1.6, -.25, 0], thanks: [0, 0, .5, 1.6, -.25, 0], heart: [0, 0, .8, 1.48, -.3, 1], pie: [0, 0, .8, 1.3, -.1, 1], eat: [0, 0, .8, 1.3, -.1, 1], dance: [0, 0, 1.6, .6, .5, 0], rest: [Math.PI / 2, -Math.PI / 2, .36, .6, 0, 0] };
 export function createCrowd(parent, most = 63) {
+  if (!file) return { clear() { }, update() { } };
   const o = new T.Object3D(), c = new T.Color(), none = { value: 0 };
   const sets = LOOK.map((L, li) => {
     const p = head.parts['far' + li], src = new Int16Array(file, B0 + p.pos, p.v * 4), pos = new Float32Array(p.v * 3); for (let i = 0; i < p.v; i++) { pos[i * 3] = src[i * 4] / 26000; pos[i * 3 + 1] = src[i * 4 + 1] / 26000 + 1; pos[i * 3 + 2] = src[i * 4 + 2] / 26000; }

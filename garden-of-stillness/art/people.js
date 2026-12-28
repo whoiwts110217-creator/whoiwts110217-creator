@@ -1,6 +1,7 @@
 // The people of the garden. Shapes come from tools/sculpt.mjs; here they are dressed, coloured, lit and tied to the game's joints.
 import { T, SH, G, C, Kit, at, taper, sheet, surface, mats, TAU } from './engine.js';
-const file = await fetch(new URL('./people.bin', import.meta.url)).then(r => { if (!r.ok) throw Error('The figures did not load.'); return r.arrayBuffer(); });
+const near = () => fetch(new URL('./people.bin', import.meta.url)).then(r => { if (!r.ok) throw Error('The figures did not load.'); return r.arrayBuffer(); });
+const file = await near().catch(near);
 const hl = new DataView(file).getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 8, hl))), B0 = 8 + hl;
 const BIND = head.joints.map(([x, y, z, a]) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(0, 0, a)), new T.Vector3(1, 1, 1)).invert());
 const shapes = new Map();

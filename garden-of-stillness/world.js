@@ -4,11 +4,13 @@ import {createGreatBible,restingBibles} from './art/bible.js';
 import {ACTIVITIES,createActivitySelection} from './activity-guide.js';
 import {createWorshipPreference} from './worship-preference.js';
 import {createGardenAir,airMix} from './garden-air.js';
+import {carePicture} from './picture-care.js';
 import {hudText,hudHidden,hudDisabled,hudData,hudStyle} from './hud-writes.js';
 import {poseRescuedVisitor} from './rescue-visitor.js';
 import {createRockField,clearRockArrival} from './rock-contact.js';
 import {groundActor,createContactShadows} from './contact-visuals.js';
 import {createTerrainHeightSampler,terrainRibbon,footedTrunk,buildPathLamp} from './terrain-contact.js';
+import {buildWisps,setCalm,isCalm,WISP_CALM} from './art/wisps.js';
 import {buildDiscoveries,discoveryInspections,DISCOVERIES} from './discoveries.js';
 import {followEligible,PICK_RANGE} from './social-follow.js';
 import {createVisitorNavigator} from './visitor-route.js';
@@ -67,7 +69,7 @@ import {createModalGuard,keepModalTab} from './modal.js';
 import {validReadingPlace,createPanelEpoch,validScriptureLibrary,verseReadingPlace} from './reader-session.js';
 const $=id=>document.getElementById(id), canvas=$('view'), load=$('load'), loadText=$('loadText');
 let renderer;
-try {renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});} catch(e){loadText.textContent='This browser could not start WebGL. Try opening this site in Safari or Chrome with hardware acceleration.';throw e;}
+try {renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});} catch(e){loadText.textContent='This browser could not start WebGL. Try opening this site in Safari or Chrome with hardware acceleration.';import('./plain-reader.js').then(r=>r.openPlainReader(load)).catch(()=>{});throw e;}
 const scene=new T.Scene(); const airStub={near:80,far:240};
 const cam=new T.PerspectiveCamera(66,1,.08,900);prepareRenderer(renderer);
 // Deterministic landscape, no external dependencies or assets.
@@ -113,7 +115,7 @@ strip(line(0,13,0,75),3.8);strip(line(0,-14,0,-29),2.8);strip(line(-30,0,30,0),2
 for(let q=0;q<4;q++){const a=q*Math.PI/2;strip(Array.from({length:26},(_,i)=>{let r=25+i*1.2,k=a+Math.sin(i*.18)*.1;return [r*Math.cos(k),r*Math.sin(k)];}),1.55,mat(0xbba481));}
 pathHeight=createTerrainHeightSampler(pathTriangles,()=>null);canvas.dataset.pathTriangles=String(pathTriangles.length/9);
 const rockRows=[];
-function coastRock(g,x,y,z,sx,sy,sz,yaw){plan.rocks.push({x,y,z,sx,sy,sz,yaw});rockRows.push({vertices:g.attributes.position.array,x,y,z,sx,sy,sz,yaw});}
+function coastRock(g,x,y,z,sx,sy,sz,yaw){inst(g,m.rock,x,y,z,sx,sy,sz,yaw);rockRows.push({vertices:g.attributes.position.array,x,y,z,sx,sy,sz,yaw});}
 for(let i=0;i<180;i++){let a=range(0,Math.PI*2),r=radius(a)*range(.84,.99),x=Math.cos(a)*r,z=Math.sin(a)*r,sz=range(.3,1.5);coastRock(geo.low,x,H(x,z)-.09,z,sz,sz*range(.3,.85),sz*1.3,range(0,6));}
 // Exterior and interior architecture, an English-inspired stone parish church.
 batchZone='church';
@@ -260,7 +262,7 @@ const steadyCamera=createSteadyCamera();
 // the camera, and lights, characters, chairs and props are not frozen.
 plan.solids=solids.slice();
 const island3=raiseIsland(scene,renderer,{land:landGeo,radius,H,plan,paths:pathLines,pathGeos,arch:GARDEN_ARCH,stage:OUTDOOR_STAGE,stones:DISCOVERIES,boardAt:BULLETIN_POINT,low:innerWidth*innerHeight*devicePixelRatio>9e6});
-const island=island3.island,heavens=island3.heaven;exteriorDetails.push(...island3.outdoors);
+buildWisps({scene,lore:island3.sea.lore,stones:DISCOVERIES,ground:H});try{const c=localStorage.getItem(WISP_CALM);setCalm(c?c==='on':matchMedia('(prefers-reduced-motion: reduce)').matches);}catch{}const island=island3.island,heavens=island3.heaven;exteriorDetails.push(...island3.outdoors);
 const fieldMeshes=new Set(island3.garden.fields.flatMap(f=>f.v.flat(2)));
 const chairs=makeChairs(scene,BASE);let chairCollisions=chairs.collisions();
 const worship=buildStage({scene,ground:H,base:BASE});solids.push(...worship.collisionRects,CHEF_COLLISION);const accountDesk=buildAccountTerminal(T,scene);solids.push(accountDesk.collision);const board=buildBulletinBoard(T,scene,H);solids.push(board.collision);const cameraSolids=solids.filter(r=>!r.cameraPassable);const worshipAudio=makeWorshipAudio({onState:status=>{const el=$('musicStatus');if(el)el.textContent=status;}});
@@ -357,7 +359,7 @@ function savePosition(){try{
  else if(waterLevel(level)){const angle=Math.atan2(z,x),r=radius(angle)*.94;x=Math.cos(angle)*r;z=Math.sin(angle)*r;level='upper';}
  sessionStorage.setItem(resumeKey,JSON.stringify({x,z,level,yaw:player.yaw,pitch:player.pitch}));}catch{}}
 
-addEventListener('pagehide',savePosition);
+addEventListener('pagehide',savePosition);carePicture(canvas,{save:savePosition,load,text:loadText,plain:()=>import('./plain-reader.js').then(r=>r.openPlainReader(load)).catch(()=>{})});
 let trailRaw=null;try{trailRaw=JSON.parse(localStorage.getItem('garden-trail-v1')||'null');}catch{}
 const trail=createTrail(trailRaw);
 const trailView=mountTrail({scene,ground:H,trail,onSave:saveTrail,onRead:readTrailPassage});
@@ -781,7 +783,7 @@ $('viewBtn').onclick=nextMode;
 let indoorSets=null,indoorShade=null;function furnishChurch(seen,shade,layer){if(!indoorSets){indoorSets=[church.zones.in,...['Flexible worship seating','Church library stairway','Worship instruments'].map(n=>scene.getObjectByName(n)).filter(Boolean)];}for(let i=1;i<indoorSets.length;i++)if(!seen)indoorSets[i].visible=false;else if(layer!=='lower')indoorSets[i].visible=true;if(shade===indoorShade)return;indoorShade=shade;for(const g of indoorSets)g.traverse(o=>{if(!o.isMesh)return;if(o.userData.shades===undefined)o.userData.shades=o.castShadow;o.castShadow=shade&&o.userData.shades;});}
 let skyLight='day';function setSkyLight(value,save=true){skyLight=value==='evening'?'evening':'day';rig.hour(skyLight==='day');heavens.relight();if(save)try{localStorage.setItem('garden-sky',skyLight);}catch{}}
 try{if(localStorage.getItem('garden-sky')==='evening')setSkyLight('evening',false);}catch{}
-function help(){const perf=meter.snapshot();deviceCheck.interrupt();const diagnostic=deviceCheck.result;showPanel('Controls & display',settingsMarkup({perf,width:canvas.width,height:canvas.height,diagnostic,diagnosticState:deviceCheck.state,preferredCamera,rememberGuest:presence.rememberGuest,showVisitors:presence.showVisitors,showCompanionTrail,sensitivity,alone:presence.alone,followAllowed:presence.followAllowed,controller:pad.markup()}));pad.bind($('panelBody'));$('startDeviceCheck').onclick=()=>{closePanel();deviceCheck.start(quality);$('hint').textContent='Device check running · keep exploring for 10 seconds.';};$('skyLight').value=skyLight;$('skyLight').onchange=e=>setSkyLight(e.target.value);$('quality').value=quality;$('quality').onchange=e=>{quality=e.target.value;adaptive=1;slow=fast=0;meter.reset();try{localStorage.setItem('garden-render-quality',quality);}catch{}resize();};$('rememberGuest').onchange=e=>presence.setRememberGuest(e.target.checked);$('showVisitors').onchange=e=>presence.setShowVisitors(e.target.checked);$('aloneMode').onchange=e=>{stopFollowing(false);presence.setAlone(e.target.checked);};$('allowFollowing').onchange=e=>{stopFollowing(false);presence.setFollowAllowed(e.target.checked);};$('companionTrail').onchange=e=>{showCompanionTrail=e.target.checked;try{localStorage.setItem('garden-companion-trail',showCompanionTrail?'on':'off');}catch{}};$('cameraStyle').value=preferredCamera;$('cameraStyle').onchange=e=>setPreferredCamera(e.target.value);$('walkPace').value=String(walkPace);$('walkPace').onchange=e=>{walkPace=+e.target.value;saveMovement();};$('sensitivity').oninput=e=>{sensitivity=+e.target.value;saveMovement();};$('resetPos').onclick=()=>go(0);$('accessibleLibrary').onclick=showLibraryIndex;$('accountDeskLink').onclick=showAccountTerminal;$('replayIntro').disabled=waterLevel(player.level)||rescue.active||trail.state.active;$('replayIntro').onclick=()=>{closePanel();clearInput();beginEntry(true);};$('resumeBtn').onclick=closePanel;}
+function help(){const perf=meter.snapshot();deviceCheck.interrupt();const diagnostic=deviceCheck.result;showPanel('Controls & display',settingsMarkup({perf,width:canvas.width,height:canvas.height,diagnostic,diagnosticState:deviceCheck.state,preferredCamera,rememberGuest:presence.rememberGuest,showVisitors:presence.showVisitors,showCompanionTrail,sensitivity,alone:presence.alone,followAllowed:presence.followAllowed,controller:pad.markup()}));pad.bind($('panelBody'));$('startDeviceCheck').onclick=()=>{closePanel();deviceCheck.start(quality);$('hint').textContent='Device check running · keep exploring for 10 seconds.';};$('calmEffects').checked=isCalm();$('calmEffects').onchange=e=>{setCalm(e.target.checked);try{localStorage.setItem(WISP_CALM,e.target.checked?'on':'off');}catch{}};$('skyLight').value=skyLight;$('skyLight').onchange=e=>setSkyLight(e.target.value);$('quality').value=quality;$('quality').onchange=e=>{quality=e.target.value;adaptive=1;slow=fast=0;meter.reset();try{localStorage.setItem('garden-render-quality',quality);}catch{}resize();};$('rememberGuest').onchange=e=>presence.setRememberGuest(e.target.checked);$('showVisitors').onchange=e=>presence.setShowVisitors(e.target.checked);$('aloneMode').onchange=e=>{stopFollowing(false);presence.setAlone(e.target.checked);};$('allowFollowing').onchange=e=>{stopFollowing(false);presence.setFollowAllowed(e.target.checked);};$('companionTrail').onchange=e=>{showCompanionTrail=e.target.checked;try{localStorage.setItem('garden-companion-trail',showCompanionTrail?'on':'off');}catch{}};$('cameraStyle').value=preferredCamera;$('cameraStyle').onchange=e=>setPreferredCamera(e.target.value);$('walkPace').value=String(walkPace);$('walkPace').onchange=e=>{walkPace=+e.target.value;saveMovement();};$('sensitivity').oninput=e=>{sensitivity=+e.target.value;saveMovement();};$('resetPos').onclick=()=>go(0);$('accessibleLibrary').onclick=showLibraryIndex;$('accountDeskLink').onclick=showAccountTerminal;$('replayIntro').disabled=waterLevel(player.level)||rescue.active||trail.state.active;$('replayIntro').onclick=()=>{closePanel();clearInput();beginEntry(true);};$('resumeBtn').onclick=closePanel;}
 $('helpBtn').onclick=help;let movementRaw=null;try{movementRaw=JSON.parse(localStorage.getItem('garden-movement-v1')||'null');}catch{}
 let {sensitivity,pace:walkPace}=movementDefaults(movementRaw);
 function saveMovement(){try{localStorage.setItem('garden-movement-v1',JSON.stringify({sensitivity,pace:walkPace}));}catch{}}
@@ -858,7 +860,7 @@ const ht=$('hint').textContent;if(ht!==hintLast){hintLast=ht;hintSince=now;$('hi
 let gardenAt=-1,gardenKey='';
 const camAt=new T.Vector3();
 function frameIsland(now,out,layer){
- SH.uT.value=time;const air=cameraView==='aerial';syncHiddenLoreVisibility(island3.sea.lore,player,{flightAuthorized:flightAllowed,winged:player.level==='flight'&&flightAllowed,cameraView,rescuing:rescue.active,shoreRadius:radius});SH.uFogK.value=air?.0011:player.level==='flight'?.0026:.0042;
+ SH.uT.value=time;const air=cameraView==='aerial';syncHiddenLoreVisibility(island3.sea.lore,player,{flightAuthorized:flightAllowed,winged:player.level==='flight'&&flightAllowed,cameraView,rescuing:rescue.active,shoreRadius:radius});SH.uFogK.value=air?.0011:player.level==='flight'?.0022:.0030;
  heavens.update(cam,renderer.getPixelRatio());{const c=cam.position,within=Math.abs(c.x)<6.7&&Math.abs(c.z)<13.1&&c.y<16;church.zones.in.visible=within||layer!=='upper'||c.z>11&&c.z<64&&Math.abs(c.x)<4+(c.z-11)*.75;church.zones.out.visible=out||!within;furnishChurch(church.zones.in.visible,within||layer!=='upper'||isInside(player.x,player.z),layer);}const f=air?{x:0,y:1,z:0}:{x:player.x,y:feet(player.x,player.z),z:player.z};
  rig.frame(f.x,f.y,f.z,now,layer!=='lower',quality==='battery'?260:quality==='sharp'?60:100);
  for(const g of island3.grass){g.visible=out&&!air&&quality!=='battery';g.geometry.instanceCount=Math.round(g.userData.full*(quality==='sharp'?1:.45+.45*adaptive));}

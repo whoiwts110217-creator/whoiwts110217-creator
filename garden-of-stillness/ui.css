@@ -266,3 +266,9 @@ html[data-input=pad] #close:focus{outline:none!important;box-shadow:none}
 }
 
 mark{background:#6e4a10;color:#fff3c4;border-radius:3px;padding:0 2px}
+#panel .setting input[type=range]{min-height:44px}
+#panel .device-diagnostic summary{min-height:44px;display:flex;align-items:center}
+#load:has(.plain-bible){overflow:auto;display:block;padding:max(24px,env(safe-area-inset-top)) 18px 24px;text-align:center;touch-action:pan-y}#load:has(.plain-bible) .rose{width:84px}
+.plain-bible{max-width:640px;margin:14px auto 0;text-align:left;font:20px/1.5 var(--text);color:#f6ecf8}.plain-bible>p{text-align:center}.plain-row{display:flex;gap:12px;justify-content:center;margin:12px 0}.plain-row label{display:block;font-size:15px;color:#e8bd62}
+.plain-row select,.plain-row button,#load>button{min-height:46px;font:600 18px var(--text);color:#fff5dc;background:#2a1550;border:1px solid #e8bd62;border-radius:12px;padding:0 14px}.plain-row button:disabled{opacity:.45}
+.plain-page{background:#170d30;border:1px solid #6d5596;border-radius:14px;padding:14px 18px;max-height:56vh;overflow:auto;-webkit-user-select:text;user-select:text}.plain-page h3{font:600 28px var(--title);color:#ffe0a0;margin:4px 0 10px}.plain-page li{margin:0 0 .5em;padding-left:4px}

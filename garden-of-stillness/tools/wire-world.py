@@ -25,7 +25,6 @@ cut("function mesh(g,material","function B(","function mesh(){return new T.Objec
 cut("m.grass.side=T.DoubleSide;let island","terrainHeight=create","")
 cut("let ocean=new T.Mesh","const pathTriangles","")
 R("for(const y of ribbon.triangles)pathTriangles.push(y);const a=new T.Mesh(g,ma);a.material.side=T.DoubleSide;a.receiveShadow=true;scene.add(a);}","for(const y of ribbon.triangles)pathTriangles.push(y);pathGeos.push([g,width]);pathLines.push({pts:points,w:width});}")
-R("function coastRock(g,x,y,z,sx,sy,sz,yaw){inst(g,m.rock,x,y,z,sx,sy,sz,yaw);","function coastRock(g,x,y,z,sx,sy,sz,yaw){plan.rocks.push({x,y,z,sx,sy,sz,yaw});")
 cut("raiseGothicChurch(T,{","// Open front entrance","const church=buildChurch(scene,{stair:STAIR,porch:PORCH,px:innerWidth*devicePixelRatio>1000?420:340});flames(church.root,candles);church.shafts=shafts(church.root);\n")
 cut("const warm=new T.PointLight","// Text plaques","")
 cut("function signTexture(lines)","plaque(0,4.06","function plaque(){}\n")
@@ -168,6 +167,13 @@ R("""<button id="eventChairs">Arrange a nearby folding chair</button>""","""<div
 R("$('quietWorship').onchange=e=>{","$('airVolume').oninput=e=>{gardenAir.setVolume(+e.target.value/100);refreshWorship();gardenAir.start();};$('quietWorship').onchange=e=>{")
 # Once the visitor has settled in, fetch the Bible quietly so it still opens if the connection drops.
 R("load.hidden=true;requestAni","load.hidden=true;if(!navigator.connection?.saveData)setTimeout(()=>{const idle=window.requestIdleCallback||(f=>setTimeout(f,600));idle(()=>{if(!document.hidden)getBible().catch(()=>{});});},9000);requestAni")
+R("const island=island3.island","buildWisps({scene,lore:island3.sea.lore,stones:DISCOVERIES,ground:H});try{const c=localStorage.getItem(WISP_CALM);setCalm(c?c==='on':matchMedia('(prefers-reduced-motion: reduce)').matches);}catch{}const island=island3.island")
+R("import {buildDiscoveries,","import {buildWisps,setCalm,isCalm,WISP_CALM} from './art/wisps.js';\nimport {buildDiscoveries,")
+R("$('skyLight').value=skyLight;","$('calmEffects').checked=isCalm();$('calmEffects').onchange=e=>{setCalm(e.target.checked);try{localStorage.setItem(WISP_CALM,e.target.checked?'on':'off');}catch{}};$('skyLight').value=skyLight;")
+s=s.replace("player.level==='flight'?.0026:.0042;","player.level==='flight'?.0022:.0030;");assert '.0030;' in s
+R("with hardware acceleration.';throw e;}","with hardware acceleration.';import('./plain-reader.js').then(r=>r.openPlainReader(load)).catch(()=>{});throw e;}")
+R("addEventListener('pagehide',savePosition);","addEventListener('pagehide',savePosition);carePicture(canvas,{save:savePosition,load,text:loadText,plain:()=>import('./plain-reader.js').then(r=>r.openPlainReader(load)).catch(()=>{})});")
+R("import {createGardenAir,airMix} from './garden-air.js';","import {createGardenAir,airMix} from './garden-air.js';\nimport {carePicture} from './picture-care.js';")
 import os
 O=os.environ.get('OUT',O)
 if os.environ.get('TIMING'):

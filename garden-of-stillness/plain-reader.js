@@ -1,0 +1,12 @@
+// The whole King James Bible as plain pages, for the day the island itself cannot be drawn. It needs no 3D, no account and no storage.
+const el = (tag, text, props = {}) => Object.assign(document.createElement(tag), text ? { textContent: text } : {}, props);
+export async function openPlainReader(root, { source = document.documentElement.dataset.scripture || 'scripture.json', why = 'The island is resting, but the Bible is here.' } = {}) {
+  if (!root || root.querySelector('.plain-bible')) return null;
+  const box = el('section', '', { className: 'plain-bible' }); box.setAttribute('aria-label', 'King James Bible'); box.append(el('p', why)); root.append(box);
+  let bible; try { const r = await fetch(source); if (!r.ok) throw Error(String(r.status)); bible = await r.json(); if (!Array.isArray(bible) || bible.length !== 66) throw Error('short'); } catch { box.firstChild.textContent = 'The Bible could not be reached either. Please check your connection and try again.'; return null; }
+  const pick = (label, id) => { const l = el('label', label, { htmlFor: id }), s = el('select', '', { id }); const d = el('div'); d.append(l, s); return [d, s]; }, [bd, book] = pick('Book', 'plainBook'), [cd, chap] = pick('Chapter', 'plainChapter'), row = el('div', '', { className: 'plain-row' }), page = el('div', '', { className: 'plain-page', tabIndex: 0 }), back = el('button', 'Previous chapter', { type: 'button' }), next = el('button', 'Next chapter', { type: 'button' }), nav = el('div', '', { className: 'plain-row' });
+  bible.forEach((b, i) => book.append(el('option', b.n, { value: String(i) }))); row.append(bd, cd); nav.append(back, next); box.append(row, page, nav);
+  let b = 0, c = 0; const show = () => { book.value = String(b); chap.replaceChildren(...bible[b].c.map((_, i) => el('option', String(i + 1), { value: String(i) }))); chap.value = String(c); const list = el('ol'); for (const v of bible[b].c[c]) list.append(el('li', v)); page.replaceChildren(el('h3', bible[b].n + ' ' + (c + 1)), list); page.scrollTop = 0; back.disabled = !b && !c; next.disabled = b === 65 && c === bible[65].c.length - 1; };
+  book.onchange = () => { b = +book.value; c = 0; show(); }; chap.onchange = () => { c = +chap.value; show(); }; next.onclick = () => { if (c < bible[b].c.length - 1) c++; else { b++; c = 0; } show(); }; back.onclick = () => { if (c) c--; else { b--; c = bible[b].c.length - 1; } show(); }; show();
+  return { show(book2, chapter) { b = book2; c = chapter - 1; show(); } };
+}
