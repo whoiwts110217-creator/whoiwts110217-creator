@@ -77,7 +77,7 @@ export function buildLibrary({scene}){
  for(const [i,t] of THEMES.entries()){const s=t.x<0?-1:1;collisions.push({x1:t.x-.55,x2:t.x+.55,z1:t.z-.55,z2:t.z+.55});stations.push({kind:'theme',index:i,x:t.x-s*.65,z:t.z,r:2.0,name:t.name});}
  for(const x of [-3.8,3.8])for(const z of [-7.5,-20.7,LIBRARY_EXTRA_TABLE_Z]){tables.push([x,z]);collisions.push({x1:x-1.40,x2:x+1.40,z1:z-.67,z2:z+.67});for(const k of [-1,1])collisions.push({x1:x-.43,x2:x+.43,z1:z+k*1.13-.39,z2:z+k*1.13+.39});}
  collisions.push({x1:-1.6,x2:1.6,z1:-31.5,z2:-29.9});stations.push({kind:'index',x:0,z:-29,r:3,name:'Library index'});
- for(const s of [-1,1])collisions.push({x1:s*2.16-.18,x2:s*2.16+.18,z1:-31.93,z2:-31.53});
+ for(const s of [-1,1])collisions.push({x1:s*1.98-.17,x2:s*1.98+.17,z1:-31.93,z2:-31.53});
  for(const z of [-33.8,-39.2])for(const s of [-1,1])collisions.push({x1:s<0?-16.75:15.98,x2:s<0?-15.98:16.75,z1:z-1.5,z2:z+1.5});
  const made=buildHall({room,stairs,floor,top:TOP_Y,stair:STAIR,treads:stairTreads(),stairHeight,collections:COLLECTIONS,shelf:bookShelfLocation,themes:THEMES,tables,count:BOOKS.length,entry:libraryEntryPanels(),collisions,names:BOOKS});
  const covers=createCoverAtlas(T,room,coverEntries,e=>coverArtwork(e.name,e.i,e.collection),later);

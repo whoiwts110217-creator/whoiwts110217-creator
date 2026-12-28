@@ -40,17 +40,20 @@ export function poseCharacter(actor,{moving=false,time=0,seated=false,emote='',s
  // Articulation faces -Z; positive X brings a hanging arm toward the face.
  const hand=(i,a,e,z=0)=>{arms[i].rotation.set(-a,0,z);elbows[i].rotation.x=-e;};
  const both=(a,e,z=.17)=>{hand(0,a,e,z);hand(1,a,e,-z);};
+ // Both hands brought together in front: the elbows turn the forearms in, and the wrists turn the palms back to face each other.
+ const palms=(reach,bend,inward,wrist)=>{for(let i=0;i<2;i++){const s=i?-1:1;arms[i].rotation.set(reach,0,s*.20);elbows[i].rotation.set(bend,0,s*inward);wrists[i].rotation.set(0,0,s*wrist);}};
  switch(String(emote).toLowerCase()){
    case 'flight':chest.rotation.x=-.12;head.rotation.x=.08;for(let i=0;i<2;i++){const side=i?1:-1;arms[i].rotation.z=side*.23;elbows[i].rotation.x=.19;legs[i].rotation.x=-.16;knees[i].rotation.x=-.16;ankles[i].rotation.x=.1;}break;
    case 'wave':case 'greeting': arms[1].rotation.set(.30,0,1.35);elbows[1].rotation.set(.25,0,1.18+beat*.20);wrists[1].rotation.set(0,1.45,beat*.10);head.rotation.z=.07;break;
    case 'nod': head.rotation.x=.19*Math.sin(t*4);break;
    case 'bow': case 'thank':case 'thanks':chest.rotation.x=-.25-Math.sin(t*2)*.12;head.rotation.x=-.10;both(-.26,-.55,.17);break;
-   case 'prayer':case 'pray':case 'kneel': pelvis.position.y=.38;for(let i=0;i<2;i++){legs[i].rotation.x=.80;knees[i].rotation.x=-2.28;ankles[i].rotation.x=.20;}both(-.65,-1.50,.36);head.rotation.x=-.20;break;
-   case 'clap':both(-.75,-1.18,.20+beat*.12);break;
+   case 'prayer':case 'pray':case 'kneel': pelvis.position.y=.38;for(let i=0;i<2;i++){legs[i].rotation.x=.80;knees[i].rotation.x=-2.28;ankles[i].rotation.x=-1.20;}palms(.62,1.75,.63,-.64);head.rotation.x=-.20;break;
+   case 'clap':palms(.72,1.22,.44+beat*.22,-.40-beat*.20);break;
    case 'dance':chest.rotation.z=beat*.11;pelvis.position.y+=Math.abs(beat)*.055;hand(0,-.65+beat*.65,-.8,-.44);hand(1,-.65-beat*.65,-.8,.44);legs[0].rotation.z=-.14*(1+beat);legs[1].rotation.z=.14*(1-beat);break;
    case 'pie':case 'eat':pie.visible=true;hand(0,-1.25,-1.38-.18*Math.sin(t*2),.24);head.rotation.x=-.05-.08*Math.sin(t*2);break;
    case 'read':case 'reading':book.visible=true;both(-.59,-1.21,.27);head.rotation.x=-.28;break;
-   case 'hands':case 'raise':case 'praise':case 'sing':both(-1.35,-.36,-.72);head.rotation.x=.12;chest.rotation.z=Math.sin(t*2)*.04;break;
+   case 'hands':case 'raise':case 'praise':both(-2.42+Math.sin(t*1.4)*.05,-.42,-.20);head.rotation.x=.16;chest.rotation.z=Math.sin(t*2)*.03;break;
+   case 'sing':both(-.72,-1.02-Math.sin(t*1.7)*.08,-.34);head.rotation.x=.12;chest.rotation.z=Math.sin(t*2)*.04;break;
    case 'breathe':chest.rotation.x=Math.sin(t*1.3)*.035;both(-.08,-.16,-.12-.08*Math.sin(t*1.3));break;
    case 'listen':head.rotation.z=.13;head.rotation.y=Math.sin(t)*.05;hand(1,-.3,-.65,-.13);break;
    case 'heart':both(-.8,-1.48,.38);head.rotation.x=-.08;break;

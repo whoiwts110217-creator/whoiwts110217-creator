@@ -1,0 +1,82 @@
+[
+ [
+  "account-terminal.test.mjs",
+  "physical terminal occupies only short corner footprint and six low-poly draw batches",
+  "art-places.test.mjs: the welcome desk"
+ ],
+ [
+  "book-atlas.test.mjs",
+  "merged cover positions match original and every invisible original cover remains individually raycastable",
+  "art-places.test.mjs: the library"
+ ],
+ [
+  "canoe.test.mjs",
+  "original cedar boat has a hollow hull, two contrasting skins, curved rails and bounded paddle animation",
+  "art-places.test.mjs: the canoe"
+ ],
+ [
+  "canoe.test.mjs",
+  "inner canoe floor stays above calm water even during its small bob",
+  "art-places.test.mjs: the canoe"
+ ],
+ [
+  "cloak.test.mjs",
+  "only the guide has a selectable cloak; actual robe mesh raycast confirms contact from front and back",
+  "art-figures.test.mjs: only the guide has a cloak"
+ ],
+ [
+  "community.test.mjs",
+  "articulated characters pose and original stage renders in Three without WebGL",
+  "art-figures.test.mjs: every emote keeps every joint finite"
+ ],
+ [
+  "community.test.mjs",
+  "character polish preserves full scalp coverage, opaque surfaces and smooth finite posing",
+  "art-figures.test.mjs: one whole, opaque figure"
+ ],
+ [
+  "contact-visuals.test.mjs",
+  "the guide retains his walking rhythm while articulated thigh and calf geometry stays inside the actual robe slices",
+  "art-figures.test.mjs: the guide walks"
+ ],
+ [
+  "garden-refresh.test.mjs",
+  "Pie chef is a bounded fixed fictional model behind the existing table, not a visitor or music-dependent musician",
+  "art-figures.test.mjs: the chef"
+ ],
+ [
+  "library-expansion.test.mjs",
+  "Expanded actual Three scene retains every cover and opens a deep, tall bounded reading hall",
+  "art-places.test.mjs: the library"
+ ],
+ [
+  "owner-flight.test.mjs",
+  "owner wing geometry is lightweight, bilateral, parented and invisible until flight",
+  "art-figures.test.mjs: the owner wings"
+ ],
+ [
+  "pose-parity.test.mjs",
+  "all guide and visitor poses preserve exact V44 joint, expression and prop trajectories",
+  "art-figures.test.mjs: every emote; the old poses were redrawn"
+ ],
+ [
+  "presence-render.test.mjs",
+  "remote instance buffers stay untouched while empty, refresh on arrival and clear on departure",
+  "art-places.test.mjs: people far away"
+ ],
+ [
+  "refinement.test.mjs",
+  "static stage and hospitality instancing reduces draw objects without removing the band or collisions",
+  "art-figures.test.mjs: the band sits"
+ ],
+ [
+  "shore-rescue.test.mjs",
+  "guardian sits on the stool and rod passes through its articulated palm across the complete rescue",
+  "art-figures.test.mjs: the angel sits"
+ ],
+ [
+  "visitor-animation.test.mjs",
+  "ordinary visitors have stable independent animation offsets and natural blinking; guide remains unchanged",
+  "art-figures.test.mjs: visitors blink"
+ ]
+]

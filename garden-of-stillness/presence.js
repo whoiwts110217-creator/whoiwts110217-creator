@@ -51,7 +51,7 @@ export function makePresence({scene,player,ground,positionY,statusElement,onChai
  // One model prototype supplies component geometry for all 63 possible guests.
  const boatPrototype=createCanoeModel();boatPrototype.frame(0,{moving:false});boatPrototype.group.updateMatrixWorld(true);
  const boatParts=[];boatPrototype.group.traverse(o=>{if(o.isMesh){
-   const mesh=new T.InstancedMesh(o.geometry,o.material,63);mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;avatarGroup.add(mesh);
+   const mesh=new T.InstancedMesh(o.geometry,o.material,63);mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.renderOrder=o.renderOrder;avatarGroup.add(mesh);
    boatParts.push({mesh,transform:o.matrixWorld.clone()});
  }});
  const boatDummy=new T.Object3D(),boatMatrix=new T.Matrix4(),boatTransforms=Array.from({length:MAX_PLAYERS-1},()=>new T.Matrix4());

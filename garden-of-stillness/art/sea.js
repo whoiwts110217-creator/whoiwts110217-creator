@@ -18,11 +18,11 @@ export function buildSea(scene, radius) {
     float q=1.-exp(-pow(D*uFogK,1.35)),s=pow(max(dot(-V,L),0.),5.);c=mix(c,mix(uFogA,uFogB,s),q*.8);gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
-   }`.replaceAll('RE', RE.toFixed(1)) })); sea.position.y = WL; sea.name = 'Sea'; scene.add(sea);
+   }`.replaceAll('RE', RE.toFixed(1)) })); sea.position.y = WL; sea.name = 'Sea'; sea.renderOrder = 2; /* after the boats, whose lids keep it out */ scene.add(sea);
   const fall = new T.Mesh(waterfallGeometry(T), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { t: SH.uT, uN: SH.uN, uSunD: SH.uSunD, uDay: SH.uDay }, vertexShader: 'varying vec2 q;varying vec3 w;void main(){q=uv;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}', fragmentShader: `varying vec2 q;varying vec3 w;uniform float t,uDay;uniform vec3 uSunD;uniform highp sampler3D uN;void main(){float a=q.x*804.;float v=pow(q.y,.6)*14.-t*.9;float n=texture(uN,vec3(a*.045,v*.030,.2)).r*.5+texture(uN,vec3(a*.16,v*.045,.6)).r*.32+texture(uN,vec3(a*.41,v*.07,.4)).r*.18,f=texture(uN,vec3(a*.9,v*.11,.1)).b;float st=smoothstep(.30,.80,n+(f-.5)*.30);vec3 N=normalize(vec3(w.x,8.,w.z));float s=max(dot(N,uSunD),0.);vec3 c=mix(vec3(.02,.13,.24),vec3(.95,.84,.86),st*.75+smoothstep(.06,.0,q.y)*.5);c*=mix(vec3(.55,.55,.75)+vec3(1.,.62,.34)*s*1.1,vec3(.72,.92,1.02)+vec3(.6,.55,.42)*s,uDay);float al=mix(.86,.55,q.y)*(.55+.45*st)*(1.-smoothstep(.45,1.,q.y+(n-.5)*.4));gl_FragColor=vec4(c,al);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
-   }` })); fall.name = 'Continuous waterfall curtain'; fall.renderOrder = 2; root.add(fall); const lore = new T.Group(); lore.name = 'Hidden under-island lore'; lore.visible = false; root.add(underside(radius, lore), lore); scene.add(root); return { sea, root, lore };
+   }` })); fall.name = 'Continuous waterfall curtain'; fall.renderOrder = 3; root.add(fall); const lore = new T.Group(); lore.name = 'Hidden under-island lore'; lore.visible = false; root.add(underside(radius, lore), lore); scene.add(root); return { sea, root, lore };
 }
 function underside(radius, lore) {
   const root = new T.Group(); root.name = 'Island underside'; const seg = 160, rows = 34, p = [], id = [], gp = []; const n3 = (x, y, z) => Math.sin(x * 1.7 + y * .9) * Math.cos(z * 1.3 - y * .7) * .5 + Math.sin(x * 3.1 - z * 2.3 + y * 1.9) * .28 + Math.sin(x * 6.7 + z * 5.9 + y * 4.1) * .14;

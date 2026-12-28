@@ -1,0 +1,34 @@
+// The rebuilt places and things. Each test here stands in for one that measured the first garden's block models.
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
+import * as T from '../web/vendor/three.module.min.js';
+import { buildAccountTerminal, ACCOUNT_TERMINAL, ACCOUNT_TERMINAL_BOUNDS } from '../web/account-terminal.js';
+import { buildLibrary, BOOKS, bookShelfLocation, BASEMENT_Y, TOP_Y, STAIR, stairTreads } from '../web/library.js';
+import { LIBRARY_ROOM, inLibraryBounds, LIBRARY_EXTRA_TABLE_Z } from '../web/library-layout.js';
+import { NAV_NODES, pathTo } from '../web/guide.js';
+import { createCanoe, createCanoeModel, CANOE_WATER_Y } from '../web/canoe.js';
+import { buildBulletinBoard } from '../web/bulletin.js'; import { BULLETIN_POINT, BULLETIN_ACTIVITY } from '../web/bulletin-data.js';
+import { own } from '../web/art/church.js';
+import { createCrowd } from '../web/art/crowd.js';
+const V = (...a) => new T.Vector3(...a), draws = o => { let n = 0; o.traverse(q => { if (q.isMesh) n++; }); return n; };
+test('the welcome desk keeps its small corner, clear of the aisle, in six draws or fewer', () => {
+  const t = buildAccountTerminal(T, new T.Scene()); t.root.updateMatrixWorld(true); assert.ok(draws(t.root) <= 6); const b = new T.Box3().setFromObject(t.root); assert.ok(b.min.x > ACCOUNT_TERMINAL_BOUNDS.x1 - .25 && b.max.x < ACCOUNT_TERMINAL_BOUNDS.x2 + .25 && b.min.z > ACCOUNT_TERMINAL_BOUNDS.z1 - .25 && b.max.z < ACCOUNT_TERMINAL_BOUNDS.z2 + .25, JSON.stringify(b)); assert.equal(t.inspection.kind, 'account'); assert.ok(ACCOUNT_TERMINAL.x < -2);
+});
+test('the library: 66 covers that can each be picked from the aisle, tall ceiling, clear way down the hall and gentle stairs', () => {
+  for (const k of ['floorWith', 'carpetWide', 'glass']) own[k] ||= () => new T.MeshStandardMaterial(); own.vault ||= new T.MeshStandardMaterial(); own.carpet ||= new T.MeshStandardMaterial(); const lib = buildLibrary({ scene: new T.Scene() }); lib.room.updateMatrixWorld(true); assert.equal(lib.count, 66); assert.equal(lib.bookMeshes.length, 66); assert.equal(lib.coverDrawCount, 5);
+  const ray = new T.Raycaster(); for (const [i, m] of lib.bookMeshes.entries()) { const loc = bookShelfLocation(i); assert.equal(m.userData.bookIndex, i); assert.ok(inLibraryBounds(loc.approachX, loc.approachZ)); const c = m.getWorldPosition(V()), n = V(0, 0, 1).applyQuaternion(m.getWorldQuaternion(new T.Quaternion())); ray.set(c.clone().addScaledVector(n, 2), n.clone().negate()); assert.equal(ray.intersectObjects(lib.bookMeshes, false)[0]?.object.userData.bookIndex, i, BOOKS[i]); assert.ok(c.y - BASEMENT_Y > .5 && c.y - BASEMENT_Y < 2.6, BOOKS[i] + ' at ' + (c.y - BASEMENT_Y)); }
+  const hits = (x, z) => lib.collisions.some(q => x > q.x1 - .29 && x < q.x2 + .29 && z > q.z1 - .29 && z < q.z2 + .29); for (const x of [-3.8, 3.8]) assert.ok(hits(x, LIBRARY_EXTRA_TABLE_Z)); const a = NAV_NODES.find(n => n.name === 'library entrance'), b = NAV_NODES.find(n => n.name === 'reading hall quiet seat'), r = pathTo(a.id, b.id).map(i => NAV_NODES[i]); for (let i = 1; i < r.length; i++) for (let k = 0; k <= 100; k++) { const x = r[i - 1].x + (r[i].x - r[i - 1].x) * k / 100, z = r[i - 1].z + (r[i].z - r[i - 1].z) * k / 100; assert.ok(inLibraryBounds(x, z) && !hits(x, z)); }
+  assert.ok(LIBRARY_ROOM.depth >= 44 && LIBRARY_ROOM.ceiling >= 6.9); const box = new T.Box3().setFromObject(lib.room); assert.ok(box.max.y < 1.2, 'the vault stays below the church floor: ' + box.max.y); const t = stairTreads(); assert.ok(t.length >= 32 && (TOP_Y - BASEMENT_Y) / t.length < .28 && Math.atan2(TOP_Y - BASEMENT_Y, STAIR.z2 - STAIR.z1) < Math.PI / 4);
+});
+test('the canoe is a hollow boat of true size, dry inside, with a paddle that strokes', () => {
+  const m = createCanoeModel(); m.group.updateMatrixWorld(true); const b = new T.Box3().setFromObject(m.group); assert.ok(b.max.z - b.min.z > 4 && b.max.z - b.min.z < 5.4 && b.max.x - b.min.x < 2.2, JSON.stringify(b)); assert.ok(draws(m.group) <= 10);
+  const ray = new T.Raycaster(); let low = 9; for (const z of [-.9, -.3, .3, .9]) for (const x of [-.18, 0, .18]) { ray.set(V(x, 3, z), V(0, -1, 0)); const h = ray.intersectObject(m.group, true).filter(q => q.object.isMesh && q.object.name !== 'Dry inside' && !m.paddle.getObjectById(q.object.id)); assert.ok(h.length, 'floor under ' + [x, z]); low = Math.min(low, h.at(-1).point.y); } assert.ok(low > -.3, 'floor at ' + low); const lid = m.group.getObjectByName('Dry inside'); assert.equal(lid.material.colorWrite, false); for (const z of [-1.4, -.6, 0, .6, 1.4]) for (const x of [-.12, 0, .12]) { ray.set(V(x, 3, z), V(0, -1, 0)); const y = ray.intersectObject(lid)[0]?.point.y; assert.ok(y > .3, 'the lid that keeps the sea out covers ' + [x, z] + ' at ' + y); }
+  const p = []; for (let t = 0; t < 2; t += .1) { m.frame(t, { moving: true, speed: 1 }); p.push(m.paddle.position.z); } assert.ok(Math.max(...p) - Math.min(...p) > .5); const c = createCanoe({}); assert.ok(Number.isFinite(CANOE_WATER_Y) && c.boardingPoint);
+});
+test('the notice board keeps its place and its six activities, and the garden builds a board there', () => {
+  const b = buildBulletinBoard(); assert.ok(b.collision.x1 < BULLETIN_POINT.x && b.collision.x2 > BULLETIN_POINT.x); assert.equal(BULLETIN_ACTIVITY.length, 6); const src = fs.readdirSync(new URL('../web/art/', import.meta.url)).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(new URL('../web/art/' + f, import.meta.url), 'utf8')).join('\n') + fs.readFileSync(new URL('../web/world.js', import.meta.url), 'utf8'); assert.match(src, /BULLETIN_POINT|7\.05|noticeBoard|bulletinBoard/i);
+});
+test('people far away: nothing is drawn while nobody is there, all 63 others appear on arrival in four draws, and all clear away on leaving', () => {
+  const g = new T.Group(), c = createCrowd(g), on = () => g.children.reduce((n, m) => n + (m.visible ? m.count : 0), 0); assert.equal(g.children.length, 4); c.update([], 0); assert.equal(on(), 0); const was = g.children.map(m => m.instanceMatrix.version); for (let i = 0; i < 60; i++) c.update([], i); assert.deepEqual(g.children.map(m => m.instanceMatrix.version), was);
+  const all = Array.from({ length: 63 }, (_, i) => ({ x: 12 + i % 7, y: 1, z: 43 + Math.floor(i / 7), yaw: 0, color: 0x708751, variant: i, walking: i % 2 > 0, seated: i % 9 === 0, emote: i % 5 ? '' : 'pray', phase: i })); c.update(all, 4); assert.equal(on(), 63); for (const m of g.children) { assert.ok(m.instanceMatrix.array.subarray(0, m.count * 16).every(Number.isFinite)); for (const n of ['iTone', 'iCloth', 'iHair', 'iPose', 'iMove']) assert.ok(m.geometry.attributes[n].array.every(Number.isFinite)); }
+  c.update(all.slice(0, 5), 5); assert.equal(on(), 5); c.clear(); assert.equal(on(), 0);
+});

@@ -1,4 +1,3 @@
-import {featherWing} from './art/fixtures.js';
 // Original noncombat flight. Server validates the same finite coordinate envelope
 // only for the activated owner; local controls have no authority to grant it.
 export const OWNER_FLIGHT_LIMITS=Object.freeze({radius:280,minY:-100,maxY:185,speed:9,boost:24,vertical:7,boostVertical:15});
@@ -50,9 +49,11 @@ export async function readFlightPermission(fetchImpl=globalThis.fetch){
 }
 // The wings use a small, layered silhouette, shared geometry and three original
 // tones. No copyrighted models, no extra Jesus figures, and no body changes.
-const wingResources=new WeakMap();
+// This file is also part of the server, which has no artwork: art/fixtures.js hands the feathers over when it loads in a browser.
+let featherWing=null;
+export const useFeathers=make=>{featherWing=make;};
 export function buildOwnerWings(T,parent){
  const root=new T.Group();root.name='Owner wings';root.position.set(0,1.22,.14);root.visible=false;parent.add(root);
- const pivots=[];for(const side of [-1,1]){const pivot=new T.Group();pivot.position.x=side*.09;pivot.add(featherWing(side,1.12));root.add(pivot);pivots.push(pivot);}
+ const pivots=[];for(const side of [-1,1]){const pivot=new T.Group();pivot.position.x=side*.09;if(featherWing)pivot.add(featherWing(side,1.12));root.add(pivot);pivots.push(pivot);}
  return {root,frame(time,visible,boost=false){root.visible=!!visible;if(!visible)return;const wave=Math.sin(time*(boost?5.2:3.6))*.24;for(let i=0;i<2;i++){const side=i===0?-1:1;pivots[i].rotation.y=side*(.18+wave*.4);pivots[i].rotation.z=side*(.12+wave);} }};
 }

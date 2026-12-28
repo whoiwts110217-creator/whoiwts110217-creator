@@ -31,7 +31,7 @@ export function buildStage({scene,group,ground,base=1}){
   band.visible=false;
   // Hospitality table, east of the entrance and clear of the beds and central path.
   refreshments.position.set(7.2,ground(7.2,15.15),15.15);
-  refreshments.add(pieTable());still(root);
+  refreshments.add(pieTable());still(root);band.traverse(o=>{o.matrixAutoUpdate=true;});// the players move; everything else on the stage stands still
   const chef=buildPieChef({ground});root.add(chef.root);
   function update(time,playing=false,performance=null){band.visible=!!playing;if(!playing)return;for(const {actor,pose,instrument} of actors){poseCharacter(actor,{time,seated:true});playStageHands(actor,pose,instrument,performance);}}
 
