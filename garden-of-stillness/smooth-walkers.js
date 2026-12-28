@@ -18,7 +18,8 @@ export const VISITORS=Object.freeze({min:110,margin:40,recent:4,cap:2600,
  away:4000,gone:15000,           // only used when rows carry their own `at`
  pace:2.8});                     // m/s at which the normal walk cycle speed looks right
 // The guide only gets a new position every 2 s, so he stays that far behind even while standing.
-export const GUIDE=Object.freeze({...VISITORS,idleShare:.9,recent:6,ease:.08,snap:7,full:0,soft:.001});
+// His first walk is timed for that too, so he does not hurry his opening steps.
+export const GUIDE=Object.freeze({...VISITORS,gap:2000,idleShare:.9,recent:6,ease:.08,snap:7,full:0,soft:.001});
 
 // Garden stairs: the level follows depth along the staircase while someone is on it.
 export function stairLevel(a,b,x,z,f){
@@ -39,7 +40,7 @@ export function guideCorners(pathTo,nodes){
 
 export function createSmoothWalkers({tune=VISITORS,clock=()=>performance.now(),levelBetween=stairLevel,corners=null,faceTravel=false,clip=null}={}){
  const people=new Map();let time=null;
- const fresh=()=>({skew:null,late:90,gap:250,at:0});
+ const fresh=()=>({skew:null,late:90,gap:tune.gap??250,at:0});
  const speed=(a,b)=>{const s=(b.t-a.t)/1000;return s>.05?Math.hypot(b.x-a.x,b.z-a.z)/s:0;};
 
  // rows: [{id,x,z,yaw,level,walking,seated,at?}]. `at` is when the server last heard from that person.

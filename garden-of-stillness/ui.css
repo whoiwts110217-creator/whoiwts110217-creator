@@ -264,3 +264,5 @@ html[data-input=pad] #close:focus{outline:none!important;box-shadow:none}
  html[data-input=pad] .gb-sheet{max-height:calc(100vh / 1.42 - 80px)}html[data-input=pad] .gb-say{font-size:25px;bottom:86px}
  html[data-input=pad] .gb-verse{width:410px;padding:18px}html[data-input=pad] .gb-verse strong{font-size:31px}html[data-input=pad] #great .gb-do button{font-size:23px;min-height:56px}html[data-input=pad] .gb-ink button{width:62px;min-height:56px;background:radial-gradient(circle,var(--c) 0 19px,transparent 20px)!important}
 }
+
+mark{background:#6e4a10;color:#fff3c4;border-radius:3px;padding:0 2px}

@@ -56,7 +56,8 @@ export function showFirstEntry({doc=document,win=window,root=doc.getElementById(
  }
  function visibility(){previous=null;overlay.classList.toggle('entry-hidden',doc.hidden);}
  function frame(now){
-  if(closed)return;if(!doc.hidden){if(previous!==null)elapsed+=Math.max(0,now-previous);previous=now;if(introPhase(elapsed)==='complete'){close();return;}}else previous=null;raf=win.requestAnimationFrame(frame);
+  if(closed)return;if(!doc.hidden){// A phone still building its first pictures may pause for seconds. Those pauses are not reading time.
+  if(previous!==null)elapsed+=Math.min(120,Math.max(0,now-previous));previous=now;if(introPhase(elapsed)==='complete'){close();return;}}else previous=null;raf=win.requestAnimationFrame(frame);
  }
  enter.addEventListener('click',close);skip.addEventListener('click',close);
  doc.addEventListener('keydown',guard,true);doc.addEventListener('visibilitychange',visibility);visibility();

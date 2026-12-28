@@ -50,7 +50,8 @@ export function poseCharacter(actor,{moving=false,time=0,seated=false,emote='',s
    case 'prayer':case 'pray':case 'kneel': pelvis.position.y=.38;for(let i=0;i<2;i++){legs[i].rotation.x=.80;knees[i].rotation.x=-2.28;ankles[i].rotation.x=-1.20;}palms(.62,1.75,.63,-.64);head.rotation.x=-.20;break;
    case 'clap':palms(.72,1.22,.44+beat*.22,-.40-beat*.20);break;
    case 'dance':chest.rotation.z=beat*.11;pelvis.position.y+=Math.abs(beat)*.055;hand(0,-.65+beat*.65,-.8,-.44);hand(1,-.65-beat*.65,-.8,.44);legs[0].rotation.z=-.14*(1+beat);legs[1].rotation.z=.14*(1-beat);break;
-   case 'pie':case 'eat':pie.visible=true;hand(0,-1.25,-1.38-.18*Math.sin(t*2),.24);head.rotation.x=-.05-.08*Math.sin(t*2);break;
+   // The plate stays level at the chest; the other hand carries each bite from it to the mouth and back.
+   case 'pie':case 'eat':{const w=.5-.5*Math.cos(t*2),bite=w*w*(3-2*w);pie.visible=true;arms[0].rotation.set(.40,0,.10);elbows[0].rotation.set(1.30,0,.30);pie.rotation.x=-1.70;arms[1].rotation.set(.48+.36*bite,0,-.10-.12*bite);elbows[1].rotation.set(1.22+.80*bite,0,-.62+.12*bite);wrists[1].rotation.x=.25*bite;head.rotation.x=-.16+.12*bite;break;}
    case 'read':case 'reading':book.visible=true;both(-.59,-1.21,.27);head.rotation.x=-.28;break;
    case 'hands':case 'raise':case 'praise':both(-2.42+Math.sin(t*1.4)*.05,-.42,-.20);head.rotation.x=.16;chest.rotation.z=Math.sin(t*2)*.03;break;
    case 'sing':both(-.72,-1.02-Math.sin(t*1.7)*.08,-.34);head.rotation.x=.12;chest.rotation.z=Math.sin(t*2)*.04;break;

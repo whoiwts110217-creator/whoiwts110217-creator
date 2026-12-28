@@ -3,7 +3,7 @@ export const TROPHIES=[
  ['first','First Light','Answer your first scripture question correctly.','✧','bronze',p=>p.correct>=1],
  ['lap','Garden Walker','Complete a garden trail.','✿','bronze',p=>p.laps>=1],
  ['perfect','Lamp to My Feet','Answer all eight questions in a single trail correctly.','✦','gold',p=>p.perfect>=1],
- ['three','Faithful Steps','Complete three trails.','Ⅲ','silver',p=>p.laps>=3],
+ ['three','Steady Steps','Complete three trails.','Ⅲ','silver',p=>p.laps>=3],
  ['books10','Open Book','Identify passages from ten different Bible books.','▤','silver',p=>p.books.length>=10],
  ['books33','Halfway Library','Identify passages from thirty-three Bible books.','▥','silver',p=>p.books.length>=33],
  ['books66','66 Books','Identify a verified passage from every Bible book.','66','gold',p=>p.books.length===66],

@@ -9,6 +9,9 @@ function citationKey(s){return normalize(s).replace(/\./g,'').replace(/^iii(?=\s
 const aliases=new Map(groups.flatMap(g=>{const [name,...abbrev]=g.split('|');return [name,...abbrev].map(x=>[citationKey(x),normalize(name)]);}));
 function canonical(s){return aliases.get(citationKey(s))||normalize(s);}
 export function parseReference(data,raw){
+ // A reading that runs on into a later chapter, such as Luke 1:78 - 2:7.
+ const across=/^(.+?[a-z.]\s*\d+)\s*:\s*(\d+)\s*[-–—]\s*(\d+)\s*:\s*(\d+)$/.exec(normalize(raw));
+ if(across){const from=parseReference(data,across[1]+':'+across[2]);if(!from)return null;const last=Number(across[3]),end=Number(across[4]),verses=data[from.b]?.c[last-1];if(from.invalid||last<from.c||end<1||!verses||end>verses.length||last===from.c&&end<from.start)return {invalid:true,book:from.book??data[from.b].n,chapter:last};return last===from.c?{...from,end}:{b:from.b,c:from.c,start:from.start,end,endChapter:last};}
  const match=/^(.+?[a-z.])\s*(\d+)(?:\s*:\s*(\d+)(?:\s*[-–—]\s*(\d+))?)?$/.exec(normalize(raw));if(!match)return null;
  const index=data.findIndex(b=>canonical(b.n)===canonical(match[1]));if(index<0)return null;
  const book=data[index],number=Number(match[2]);let chapter=number,first=match[3],last=match[4];
@@ -22,7 +25,17 @@ export function searchBible(data,raw,{book=-1,whole=false}={}){
  const q=normalize(raw);if(!q)return {kind:'empty',matches:[]};
  const ref=parseReference(data,raw);
  if(ref?.invalid)return {kind:'invalid',matches:[],reference:ref};
+ if(ref?.endChapter){const matches=[];for(let c=ref.c;c<=ref.endChapter;c++)data[ref.b].c[c-1].forEach((text,i)=>{if((c>ref.c||i+1>=ref.start)&&(c<ref.endChapter||i+1<=ref.end))matches.push({b:ref.b,c,v:i+1,text});});return {kind:'reference',matches,reference:ref};}
  if(ref){const matches=data[ref.b].c[ref.c-1].slice(ref.start-1,ref.end).map((text,i)=>({b:ref.b,c:ref.c,v:ref.start+i,text}));return {kind:'reference',matches,reference:ref};}
  const literal=q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');const re=whole?new RegExp('(?:^|[^a-z0-9])'+literal+'(?:$|[^a-z0-9])','i'):null;
- const matches=[];data.forEach((b,bi)=>{if(book!==-1&&book!==bi)return;b.c.forEach((ch,ci)=>ch.forEach((text,vi)=>{const s=normalize(text);if(re?re.test(s):s.includes(q))matches.push({b:bi,c:ci+1,v:vi+1,text});}));});return {kind:'text',matches};
+ const matches=[];data.forEach((b,bi)=>{if(book!==-1&&book!==bi)return;b.c.forEach((ch,ci)=>ch.forEach((text,vi)=>{const s=normalize(text);if(re?re.test(s):s.includes(q))matches.push({b:bi,c:ci+1,v:vi+1,text});}));});
+ if(matches.length)return {kind:'text',matches};
+ // Nothing word for word: try again without minding commas, capitals or the style of an apostrophe.
+ const run=spoken(q,whole);if(run)data.forEach((b,bi)=>{if(book!==-1&&book!==bi)return;b.c.forEach((ch,ci)=>ch.forEach((text,vi)=>{run.lastIndex=0;if(run.test(text))matches.push({b:bi,c:ci+1,v:vi+1,text});}));});return {kind:'text',matches};
 }
+const spoken=(q,whole)=>{const words=normalize(q).replace(/[‘’`]/g,"'").match(/[a-z0-9]+(?:'[a-z]+)*/g);return words&&new RegExp((whole?'(?<![a-z0-9])':'')+words.map(w=>w.replace(/'/g,"['‘’]")).join("[^a-z0-9]+")+(whole?'(?![a-z0-9])':''),'gi');};
+// The words that were found, picked out of a verse without changing a letter of it: [text, isMatch] pieces that join back to the verse.
+export function foundWords(text,raw,whole=false){const run=spoken(raw,whole);if(!run)return [[text,false]];const out=[];let at=0;for(const m of text.matchAll(run)){if(m.index>at)out.push([text.slice(at,m.index),false]);out.push([m[0],true]);at=m.index+m[0].length;}if(at<text.length)out.push([text.slice(at),false]);return out;}
+
+const safe=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+export const foundMarkup=(text,raw,whole=false)=>foundWords(text,raw,whole).map(([t,hit])=>hit?'<mark>'+safe(t)+'</mark>':safe(t)).join('');
