@@ -197,5 +197,6 @@ R("library.room.visible=player.level!=='flight'","if(inside||!surfaceLevel(playe
 import os
 O=os.environ.get('OUT',O)
 if os.environ.get('TIMING'):
+    s=s.replace('settle(scene);const warm','window.__keep||settle(scene);const warm') # the measuring tools need the shapes
     s=s.replace("prepareRenderer(renderer);","const T0=performance.now(),lap=n=>console.log('THREE lap',n,Math.round(performance.now()-T0));prepareRenderer(renderer);lap('tex');").replace("const church=buildChurch(","lap('terrain');const church=buildChurch(").replace("plan.solids=solids.slice();","lap('church');plan.solids=solids.slice();").replace("const island=island3.island","lap('island');const island=island3.island").replace("load.hidden=true;","lap('all');window.__scene=scene;window.__g={player,great,cam,renderer,SH,rig,heavens,church,island3,THREE:T,get mode(){return mode},set mode(v){mode=v},get rescue(){return rescue},inspect,closePanel,activateEmote,worship,copies,presence,chef:worship.chef,cloudRows,set flight(v){flightAllowed=v},pad,trail,canoe,padMove,joy,get running(){return running},get lookYaw(){return boatLookYaw}};load.hidden=true;")
 open(O,'w').write(s)
