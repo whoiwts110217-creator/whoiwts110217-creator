@@ -15,14 +15,14 @@ const blank = (() => { const t = new T.DataTexture(new Uint8Array([0, 0, 0, 255]
 const blank3 = (() => { const t = new T.Data3DTexture(new Uint8Array([120, 120, 120, 255]), 1, 1, 1); t.needsUpdate = true; return t; })();
 export const SH = {
   uT: { value: 0 }, uSunD: { value: SUN }, uN: { value: blank3 }, uVol: { value: blank3 }, uVolB: { value: blank3 }, uPanes: { value: blank }, uRoom: { value: blank },
-  uFlick: { value: 1 }, uGlass: { value: 1 }, uSunK: { value: 1 }, uFogA: { value: new T.Color('#8fa9d6') }, uFogB: { value: new T.Color('#ffb072') }, uFogK: { value: .0042 }, uWind: { value: 1 }, uGnd: { value: blank }, uFocus: { value: new T.Vector3() }
+  uDay: { value: 1 }, uFlick: { value: 1 }, uGlass: { value: 1 }, uSunK: { value: 1 }, uFogA: { value: new T.Color('#a6d6e8') }, uFogB: { value: new T.Color('#ffeecb') }, uFogK: { value: .0042 }, uWind: { value: 1 }, uGnd: { value: blank }, uFocus: { value: new T.Vector3() }
 };
 export const share = s => { Object.assign(s.uniforms, SH); return s; };
 
 /* ---------- light, worked out once for the whole island ---------- */
 export const CH = { x: 6.52, z: 13, y0: 1, y1: 15.2 }; // church box
 const HEAD = `
-varying vec3 vWP;uniform highp sampler3D uN,uVol,uVolB;uniform sampler2D uPanes,uRoom;uniform vec3 uSunD,uFogA,uFogB;uniform float uT,uFlick,uGlass,uSunK,uFogK;uniform sampler2D uGnd;uniform vec3 uFocus;
+varying vec3 vWP;uniform highp sampler3D uN,uVol,uVolB;uniform sampler2D uPanes,uRoom;uniform vec3 uSunD,uFogA,uFogB;uniform float uT,uDay,uFlick,uGlass,uSunK,uFogK;uniform sampler2D uGnd;uniform vec3 uFocus;
 vec4 nz(vec3 p){return texture(uN,p);}
 float inChurch(vec3 p){return smoothstep(6.78,6.5,abs(p.x))*smoothstep(13.2,12.9,abs(p.z))*smoothstep(.1,-.25,p.y-(16.2-abs(p.x)*1.1))*step(.98,p.y);}
 float inBelow(vec3 p){return step(p.y,.98)*step(abs(p.x),17.3)*step(p.z,13.)*step(-43.,p.z)*step(.5,1.-step(1.5,p.z)*(1.-step(4.4,p.x)*step(p.x,6.4)));}

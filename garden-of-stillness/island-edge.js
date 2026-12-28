@@ -6,6 +6,17 @@ export const WATERFALL_DEPTH=47;
 const TAU=Math.PI*2;
 export const isBeyondWaterEdge=(x,z)=>Number.isFinite(x)&&Number.isFinite(z)&&Math.hypot(x,z)>WATER_EDGE_RADIUS;
 export const isInsideWaterEdge=(x,z)=>Number.isFinite(x)&&Number.isFinite(z)&&Math.hypot(x,z)<=WATER_EDGE_RADIUS;
+// The hand and chains are quiet background lore. They are hidden from every ordinary view (walking, swimming,
+// canoe, rescue and its free camera, the island overview) and appear only while a verified, winged owner is
+// deliberately flying beneath the island. This hides them in play; it is not a security boundary.
+export function hiddenLoreEligible(player,{flightAuthorized=false,winged=false,cameraView='',rescuing=false,shoreRadius}={}){
+ if(flightAuthorized!==true||winged!==true||cameraView!=='flight'||rescuing||player?.level!=='flight'||typeof shoreRadius!=='function')return false;
+ const {x,z,flightY}=player;
+ if(![x,z,flightY].every(Number.isFinite)||flightY>=-65||flightY<-100)return false;
+ const shore=shoreRadius(Math.atan2(z,x));
+ return Number.isFinite(shore)&&shore>0&&Math.hypot(x,z)<=shore;
+}
+export function syncHiddenLoreVisibility(lore,player,options){const visible=hiddenLoreEligible(player,options);if(lore)lore.visible=visible;return visible;}
 export function waterfallGeometry(T){
  // A thin crest overlays the existing sea at the edge; curved curtain below it.
  const rings=[[WATER_EDGE_RADIUS-1.35,WATER_LEVEL+.026,0],[WATER_EDGE_RADIUS,WATER_LEVEL,.05],[WATER_EDGE_RADIUS+.45,WATER_LEVEL-2,.12],[WATER_EDGE_RADIUS+1.45,WATER_LEVEL-8,.23],[WATER_EDGE_RADIUS+3.1,WATER_LEVEL-21,.5],[WATER_EDGE_RADIUS+5,WATER_LEVEL-WATERFALL_DEPTH,1]];

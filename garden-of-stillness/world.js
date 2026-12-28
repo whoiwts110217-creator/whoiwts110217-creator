@@ -13,6 +13,7 @@ import {createChatView} from './chat-view.js';
 import {T,SH} from './art/engine.js';
 import {prepareRenderer,sunRig,raiseIsland,createWildlife} from './art/island.js';
 import {buildChurch,flames,candles,shafts} from './art/church.js';
+import {layPlanting} from './art/planting.js';
 import {OUTDOOR_STAGE} from './outdoor-stage.js';
 import {GARDEN_ARCH} from './garden-arch.js';
 import {LIBRARY_EXTRA_TABLE_Z,inLibraryBounds,libraryMapY} from './library-layout.js';
@@ -45,7 +46,7 @@ import {cloakReach,cloakVerses,CLOAK_PASSAGE} from './cloak.js';
 import {createRescue,createRescueAngel,createRescueCamera,RESCUE_LANDING} from './shore-rescue.js';
 import {buildGardenArch,GARDEN_ARCH_INSPECTIONS} from './garden-arch.js';
 import {buildOutdoorStage,OUTDOOR_STAGE_INSPECTION} from './outdoor-stage.js';
-import {buildIslandEdge,WATER_EDGE_RADIUS,WATER_LEVEL,isBeyondWaterEdge} from './island-edge.js';
+import {buildIslandEdge,WATER_EDGE_RADIUS,WATER_LEVEL,isBeyondWaterEdge,syncHiddenLoreVisibility} from './island-edge.js';
 import {createCanoe} from './canoe.js';
 import {coastRadius,surfaceLevel,waterLevel} from './guide.js';
 import {showFirstEntry} from './entry-intro.js';
@@ -64,7 +65,7 @@ const $=id=>document.getElementById(id), canvas=$('view'), load=$('load'), loadT
 let renderer;
 try {renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});} catch(e){loadText.textContent='This browser could not start WebGL. Try opening this site in Safari or Chrome with hardware acceleration.';throw e;}
 const scene=new T.Scene(); const airStub={near:80,far:240};
-const cam=new T.PerspectiveCamera(66,1,.08,900);prepareRenderer(renderer);
+const cam=new T.PerspectiveCamera(66,1,.08,900);const T0=performance.now(),lap=n=>console.log('THREE lap',n,Math.round(performance.now()-T0));prepareRenderer(renderer);lap('tex');
 // Deterministic landscape, no external dependencies or assets.
 let seed=834731;function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}const range=(a,b)=>a+(b-a)*rand(), pick=a=>a[Math.floor(rand()*a.length)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const S=(a,b,v)=>{let f=clamp((v-a)/(b-a),0,1);return f*f*(3-2*f);};
@@ -121,7 +122,7 @@ const wall=6.52;
 // The building itself is raised by gothic-church.js. Collisions stay exactly as they were.
 for(let s of [-1,1]){const x=s*wall;solid(x-.55,x+.55,-13,13);for(let z of [-12,-6,0,6,12])solid(s*7.03-.65,s*7.03+.65,z-.65,z+.65);}
 solid(-6.9,-1.7,12.65,13.45);solid(1.7,6.9,12.65,13.45);solid(-6.9,6.9,-13.45,-12.65);
-const church=buildChurch(scene,{stair:STAIR,porch:PORCH,px:innerWidth*devicePixelRatio>1000?420:340});flames(church.root,candles);church.shafts=shafts(church.root);
+lap('terrain');const church=buildChurch(scene,{stair:STAIR,porch:PORCH,px:innerWidth*devicePixelRatio>1000?420:340});flames(church.root,candles);church.shafts=shafts(church.root);
 // Open front entrance with stone arch surround and two hinged-looking oak doors.
 function frontArch(){
  // Layered Romanesque stone surround, sculpted capitals and paneled oak leaves.
@@ -159,7 +160,8 @@ B(0,.326,1,1.6,.026,19.4,m.cloth);for(let s of [-1,1])for(let i=0;i<20;i++)detai
 function plaque(){}
 plaque(0,4.06,13.30,2.9,.36,['✝  CHURCH','OF THE GARDEN']);plaque(-5.9,2.25,10.85,1.2,.6,['BAPTISM','Matthew 28:19'],Math.PI/2);
 plaque(SCRIPTURE_PLAQUE.x,SCRIPTURE_PLAQUE.y,SCRIPTURE_PLAQUE.z,SCRIPTURE_PLAQUE.w,SCRIPTURE_PLAQUE.h,['HOLY SCRIPTURE','John 14:27']);plaque(5.9,2.3,4.95,1.0,.48,['BE STILL','Psalm 46:10'],-Math.PI/2);
-// Garden: symmetrical beds, low stone borders, rose arches, clipped hedges and garden seating.
+// Garden: long natural drifts of planting (art/planting.js). The old bordered beds and clipped rows are only counted
+// through, so that every tree, rock and cloud after them keeps its place; none of them is drawn.
 batchZone='outside';
 const pathClearance=createGardenClearance(pathTriangles);
 const bedPlots=[],bedKeepouts=[
@@ -196,6 +198,8 @@ function bed(x,z,w,d,variant){
 for(let s of [-1,1]){for(let z of [-9,-3,4,11]){bed(s*11.2,z,3.2,4.4,Math.floor(z+10)%7);bed(s*17.2,z,4.0,4.4,(Math.floor(z+18))%7);}for(let z of [17.8,22.0])bed(s*6.4,z,6.0,2.3,2);for(let x of [10.5,16.6])bed(s*x,-17.5,4.8,3,4);}
 for(let i=0;i<45;i++){let a=i/45*2*Math.PI,r=27.4,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(Math.sin(a)*Math.cos(a))<.10)continue;if(benchClearance(x,z)){const a=Math.atan2(z,x);x+=Math.cos(a)*-2.4;z+=Math.sin(a)*-2.4;}bush(x,z,.8,i%3===0);}
 for(let s of [-1,1])for(let z=-19;z<20;z+=2.25){if(Math.abs(z)>1.5)bush(s*21,z,.6,z%3<1);}
+plan.flowers.length=plan.bushes.length=plan.beds.length=bedPlots.length=0;
+plan.planting=layPlanting({pathClearance,bedKeepouts});
 function gardenBench(x,z,ry){let y=H(x,z);function b(dx,h,dz,w,hh,d,ma){let X=x+Math.cos(ry)*dx+Math.sin(ry)*dz,Z=z-Math.sin(ry)*dx+Math.cos(ry)*dz;inst(geo.box,ma,X,y+h,Z,w,hh,d,ry);}b(0,.55,0,1.8,.10,.54,m.wood);for(let k=0;k<3;k++)b(0,.83+k*.13,.24,1.8,.09,.09,m.wood);for(let s of [-1,1]){b(s*.70,.29,0,.11,.54,.43,m.iron);b(s*.7,.84,.24,.075,.65,.09,m.iron);}const bounds=benchBounds({x,z,yaw:ry});solid(bounds.x1,bounds.x2,bounds.z1,bounds.z2,true);}
 for(const b of GARDEN_BENCHES){gardenBench(b.x,b.z,b.yaw);plan.benches.push(b);}
 for(let s of [-1,1])for(let z of [15,23,31]){buildPathLamp({x:s*3.25,z,ground:H,inst,geo,materials:m,solid});plan.lamps.push({x:s*3.25,z});}
@@ -204,6 +208,8 @@ let treePositions=[];for(let i=0;i<1900&&treePositions.length<355;i++){let a=ran
 for(let i=0;i<300;i++){let a=range(0,6.28),r=range(33,74),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(r-56)<1.3||Math.min(Math.abs(x),Math.abs(z))<2)continue;bush(x,z,range(.38,.95),rand()<.24);}
 for(let i=0;i<1000;i++){let a=range(0,6.28),r=range(29,78),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(r-56)<1.2||Math.min(Math.abs(x),Math.abs(z))<2.0)continue;let sz=range(.12,.35),ry=range(0,6),rz=range(-.48,.48),col=pick(greenPalette),p=reservePlant(x,z,.28,.28);if(p){[x,z]=p;plan.sprigs.push({x,z,sz});}if(i%5===0)flower(x,z,range(.6,1.25),undefined,!!p);}
 for(let i=0;i<50;i++){let a=range(0,6.28),r=range(70,82),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<3)continue;coastRock(geo.sphere,x,H(x,z)+.1,z,range(.25,.9),range(.15,.45),range(.25,.8),range(0,6));}
+for(const t of plan.planting.trees){plan.trees.push(t);solid(t.x-.2,t.x+.2,t.z-.2,t.z+.2);}
+plan.bushes.push(...plan.planting.shrubs);for(const q of plan.planting.stones)plan.rocks.push({...q,y:H(q.x,q.z)+q.sy*.15});
 const shoreRocks=createRockField(rockRows,H);canvas.dataset.rockContact=rockRows.length+':'+shoreRocks.rocks.length;
 // Clouds sit high above the coastline. Low-poly geometry, soft cream palette.
 const cloudMat=new T.MeshStandardMaterial({color:0xffe9d8,roughness:1,emissive:0x5a3a66,emissiveIntensity:.5}),cloudRows=[],clouds=[];
@@ -248,9 +254,9 @@ const steadyCamera=createSteadyCamera();
 // All geometry built to here has a fixed object transform. Cloud/bird instances
 // still animate through their independent buffers. The sky's star group tracks
 // the camera, and lights, characters, chairs and props are not frozen.
-plan.solids=solids.slice();
-const island3=raiseIsland(scene,renderer,{land:landGeo,radius,H,plan,paths:pathLines,pathGeos,bedEdge:bedEdgeSegments,bedShape:()=>roundedBedGeometry(T),arch:GARDEN_ARCH,stage:OUTDOOR_STAGE,stones:DISCOVERIES,boardAt:BULLETIN_POINT,low:innerWidth*innerHeight*devicePixelRatio>9e6});
-const island=island3.island,heavens=island3.heaven;exteriorDetails.push(...island3.outdoors);
+lap('church');plan.solids=solids.slice();
+const island3=raiseIsland(scene,renderer,{land:landGeo,radius,H,plan,paths:pathLines,pathGeos,arch:GARDEN_ARCH,stage:OUTDOOR_STAGE,stones:DISCOVERIES,boardAt:BULLETIN_POINT,low:innerWidth*innerHeight*devicePixelRatio>9e6});
+lap('island');const island=island3.island,heavens=island3.heaven;exteriorDetails.push(...island3.outdoors);
 const fieldMeshes=new Set(island3.garden.fields.flatMap(f=>f.v.flat(2)));
 const chairs=makeChairs(scene,BASE);let chairCollisions=chairs.collisions();
 const worship=buildStage({scene,ground:H,base:BASE});solids.push(...worship.collisionRects,CHEF_COLLISION);const accountDesk=buildAccountTerminal(T,scene);solids.push(accountDesk.collision);const board=buildBulletinBoard(T,scene,H);solids.push(board.collision);const cameraSolids=solids.filter(r=>!r.cameraPassable);const worshipAudio=makeWorshipAudio({onState:status=>{const el=$('musicStatus');if(el)el.textContent=status;}});
@@ -269,7 +275,7 @@ const inspections=[
  {name:'Lectern',x:4.2,z:-7,r:2.3,description:'The lectern supports a Bible during public readings. It is separate from the pulpit, which is used for preaching.',quote:'Till I come, give attendance to reading, to exhortation, to doctrine.',ref:'1 Timothy 4:13 (KJV)'},
  {name:'Altar and cross',x:0,z:-8.5,r:2.4,description:'The altar or communion table stands in the chancel. Candles, a cross and an open Bible occupy its surface. The cross above is the central Christian symbol of Christ’s crucifixion.',quote:'Peace I leave with you, my peace I give unto you: not as the world giveth, give I unto you.',ref:'John 14:27 (KJV), excerpt'},
  {name:'Pipe organ',x:4.6,z:-9.4,r:2.1,description:'A pipe organ uses wind passing through pipes of varying lengths to create musical tones. This modeled organ is a visual furnishing, not an audio instrument.',quote:'Praise him with the sound of the trumpet: praise him with the psaltery and harp.',ref:'Psalm 150:3 (KJV)'},
- {name:'Stained glass',x:5.7,z:8.5,r:2.0,description:'Colored glass and leaded divisions form the window. These original windows use traditional geometric patterns and Christian cross motifs rather than copying an existing church window.',quote:'The heavens declare the glory of God; and the firmament sheweth his handywork.',ref:'Psalm 19:1 (KJV)'},
+ {name:'Stained glass',x:5.7,z:8.5,r:2.0,description:'Colored glass and leaded divisions form the window. Each of these original windows tells a Bible story in jewel coloured glass, with its own words from Scripture set beneath it: eight along the nave, John 3:16 above the altar, and the vine and the lamp beside the door.',quote:'The heavens declare the glory of God; and the firmament sheweth his handywork.',ref:'Psalm 19:1 (KJV)'},
  {name:'Garden of peace',x:10.5,z:18,r:2.5,description:'Walk the paths and pause among the flower beds. The garden surrounds the church rather than competing with it.',quote:'Be still, and know that I am God:',ref:'Psalm 46:10 (KJV), excerpt'}
 ];
 // Walking, touch controls, map, and camera modes.
@@ -443,7 +449,7 @@ async function openBookSphere(book,mode='chapters',chapter=null){
  }catch{if(panelEpoch.current(token))$('panelBody').textContent='The scripture file could not be opened. Close and try again.';}
 }
 function showThemes(){showPanel('Life & reflection',`<p>These twelve subjects are invitations to read, reflect and draw your own conclusions. They are not tests or requirements.</p><div class="library-collections">${THEMES.map((t,i)=>`<button data-theme="${i}"><strong>${esc(t.name)}</strong><span>${esc(t.ref)}</span></button>`).join('')}</div><button id="backLibrary">All books</button>`);document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>openTheme(+b.dataset.theme));$('backLibrary').onclick=showLibraryIndex;}
-async function openTheme(index){let t=THEMES[index];if(!t)return;const token=showPanel(t.name,'<p>Opening the passage…</p>');try{let d=await getBible();if(!panelEpoch.current(token))return;let verse=d[t.book].c[t.chapter-1][t.verse-1];$('panelBody').innerHTML=`<p>${esc(t.desc)}</p><blockquote>${esc(verse)}</blockquote><p><small>${esc(t.ref)} · KJV</small></p><label for="privateNote">Your reflection (stored only on this device)</label><textarea id="privateNote" rows="4" placeholder="What does this passage mean to you?"></textarea><div class="grid"><button id="saveNote">Save reflection</button><button id="readContext">Read full chapter</button><button id="themeList">All themes</button><button id="themeClose">Return to world</button></div><p id="noteStatus" role="status"></p>`;$('privateNote').value=librarySave.notes[index]||'';$('saveNote').onclick=()=>{librarySave.notes[index]=$('privateNote').value.slice(0,20000);$('noteStatus').textContent=persistLibrary()?'Reflection saved on this device.':'Saved for this session only; browser storage is unavailable.';};$('readContext').onclick=()=>openBible(t.book,t.chapter,Math.floor((t.verse-1)/12),false,t.verse);$('themeList').onclick=showThemes;$('themeClose').onclick=closePanel;}catch{if(panelEpoch.current(token))$('panelBody').textContent='Scripture could not be loaded. Please try again.';}}
+async function openTheme(index){let t=THEMES[index];if(!t)return;const token=showPanel(t.name,'<p>Opening the passage…</p>');try{let d=await getBible();if(!panelEpoch.current(token))return;let verse=d[t.book].c[t.chapter-1][t.verse-1];$('panelBody').innerHTML=`<p>${esc(t.desc)}</p><blockquote>${esc(verse)}</blockquote><p><small>${esc(t.ref)} · KJV</small></p><label for="privateNote">Your reflection</label><textarea id="privateNote" rows="4" placeholder="What does this passage mean to you?"></textarea><div class="grid"><button id="saveNote">Save reflection</button><button id="readContext">Read full chapter</button><button id="themeList">All themes</button><button id="themeClose">Return to world</button></div><p id="noteStatus" role="status"></p>`;$('privateNote').value=librarySave.notes[index]||'';$('saveNote').onclick=()=>{librarySave.notes[index]=$('privateNote').value.slice(0,20000);$('noteStatus').textContent=persistLibrary()?'Reflection saved on this device.':'Saved for this session only; browser storage is unavailable.';};$('readContext').onclick=()=>openBible(t.book,t.chapter,Math.floor((t.verse-1)/12),false,t.verse);$('themeList').onclick=showThemes;$('themeClose').onclick=closePanel;}catch{if(panelEpoch.current(token))$('panelBody').textContent='Scripture could not be loaded. Please try again.';}}
 let searchState={query:'',book:-1,whole:false,page:0,matches:[],kind:'empty'},queryEpoch=0;
 async function searchScripture(){
  showPanel('Search scripture',`<p>Search all 31,102 KJV verses on this device, or enter a passage such as <b>John 3:16</b> or <b>Psalm 23</b>. Common abbreviations like <b>1 Cor 13:4</b> work too. A reference opens the named book regardless of the search filter.</p><form id="searchForm" class="search-form"><input id="searchText" type="search" maxlength="160" placeholder="Word, phrase, or reference" aria-label="Search the Bible" required><button>Search</button></form><div class="setting"><label for="searchBook">Search within</label><select id="searchBook"><option value="-1">All 66 books</option>${BOOKS.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join('')}</select></div><label class="setting" for="wholeWord">Whole word or phrase <input id="wholeWord" type="checkbox"></label><div id="searchResults" aria-live="polite"></div><div class="grid"><button id="searchPrev" hidden>Previous results</button><button id="searchNext" hidden>Next results</button></div><button id="backLibrary">Back to library</button>`);
@@ -538,7 +544,7 @@ function bindFlightHold(id,key){
 }
 $('flightStart').onclick=takeFlight;$('flightLand').onclick=()=>landFlight();bindFlightHold('flightUp','up');bindFlightHold('flightDown','down');
 function showAccountTerminal(){const token=showPanel('Visitor welcome desk & player account',accountTerminalMarkup());mountAccountTerminal($('panelBody').querySelector('[data-account-terminal]'),{onContinue:closePanel,isCurrent:()=>panelEpoch.current(token),onAccountState:state=>{if(state==='owner')refreshFlightPermission();refreshOwnerVisitorPermission();},getSnapshot:()=>captureProfileSnapshot(librarySave,trail.state.progress),applySnapshot:incoming=>{if(trail.state.active)return false;const merged=mergeProfileSnapshot(librarySave,trail.state.progress,incoming);if(!merged||!trail.restoreProgress(merged.progress))return false;librarySave=merged.library;const readingStored=persistLibrary(),trailStored=saveTrail();return readingStored&&trailStored?'stored':'session';}});}
-function inspect(){if(!near){if(cloakAvailable())touchCloak();return;}let o=near;if(o.kind==='discovery'){showDiscovery(o);return;}if(o.kind==='bulletin'){bulletin.open();return;}if(o.kind==='account'){showAccountTerminal();return;}if(o.kind==='stage'){showGather('stage');return;}if(o.kind==='chairs'){showGather('chairs');return;}if(o.kind==='pie'){showPanel('Fellowship pie table','<p>A fictional volunteer chef welcomes you to enjoy a virtual slice with friends. No purchases, hunger bar, or score.</p><div class="grid"><button id="pieSlice">Enjoy pie</button><button id="pieShare">Send a pie invitation</button></div>');$('pieSlice').onclick=()=>activateEmote('eat');$('pieShare').onclick=()=>showGather('chat',6);return;}if(o.kind==='collection'){openCollection(o.index);return;}if(o.kind==='theme'){openTheme(o.index);return;}if(o.kind==='index'){showLibraryIndex();return;}showPanel(o.name,`<p>${o.description}</p><blockquote>${o.quote}</blockquote><p><small>${o.ref}</small></p><div class="grid"><button id="readFixture">Read passage in context</button><button id="readBible">Open the complete Bible</button></div>`);$('readFixture').onclick=()=>readTrailPassage({ref:o.ref});$('readBible').onclick=showLibraryIndex;}
+function inspect(){if(!near){if(cloakAvailable())touchCloak();return;}let o=near;if(o.kind==='discovery'){showDiscovery(o);return;}if(o.kind==='bulletin'){bulletin.open();return;}if(o.kind==='account'){showAccountTerminal();return;}if(o.kind==='stage'){showGather('stage');return;}if(o.kind==='chairs'){showGather('chairs');return;}if(o.kind==='pie'){showPanel('Fellowship pie table','<p>A fictional volunteer chef welcomes you to enjoy a virtual slice with friends. No purchases, hunger bar, or score.</p><div class="grid"><button id="pieSlice">Enjoy pie</button><button id="pieShare">Send a pie invitation</button></div>');$('pieSlice').onclick=()=>{closePanel();if(worship.chef.serve(player,near=>{if(rescue.active||paused||player.emote&&player.emote!=='eat')return;if(near)activateEmote('eat');else $('hint').textContent='Your slice is keeping warm at the pie table.';}))$('hint').textContent='The chef is cutting you a slice…';};$('pieShare').onclick=()=>showGather('chat',6);return;}if(o.kind==='collection'){openCollection(o.index);return;}if(o.kind==='theme'){openTheme(o.index);return;}if(o.kind==='index'){showLibraryIndex();return;}showPanel(o.name,`<p>${o.description}</p><blockquote>${o.quote}</blockquote><p><small>${o.ref}</small></p><div class="grid"><button id="readFixture">Read passage in context</button><button id="readBible">Open the complete Bible</button></div>`);$('readFixture').onclick=()=>readTrailPassage({ref:o.ref});$('readBible').onclick=showLibraryIndex;}
 
 $('interact').onclick=inspect;
 const seats=GARDEN_BENCHES.map(b=>({...b}));
@@ -819,12 +825,12 @@ const ht=$('hint').textContent;if(ht!==hintLast){hintLast=ht;hintSince=now;$('hi
 let gardenAt=-1,gardenKey='';
 const camAt=new T.Vector3();
 function frameIsland(now,out,layer){
- SH.uT.value=time;const air=cameraView==='aerial';SH.uFogK.value=air?.0011:player.level==='flight'?.0026:.0042;
+ SH.uT.value=time;const air=cameraView==='aerial';syncHiddenLoreVisibility(island3.sea.lore,player,{flightAuthorized:flightAllowed,winged:player.level==='flight'&&flightAllowed,cameraView,rescuing:rescue.active,shoreRadius:radius});SH.uFogK.value=air?.0011:player.level==='flight'?.0026:.0042;
  heavens.update(cam,renderer.getPixelRatio());{const c=cam.position,within=Math.abs(c.x)<6.7&&Math.abs(c.z)<13.1&&c.y<16;church.zones.in.visible=within||layer!=='upper'||c.z>11&&c.z<64&&Math.abs(c.x)<4+(c.z-11)*.75;church.zones.out.visible=out||!within;}const f=air?{x:0,y:1,z:0}:{x:player.x,y:feet(player.x,player.z),z:player.z};
  rig.frame(f.x,f.y,f.z,now,layer!=='lower',quality==='battery'?260:quality==='sharp'?60:100);
  for(const g of island3.grass){g.visible=out&&!air&&quality!=='battery';g.geometry.instanceCount=Math.round(g.userData.full*(quality==='sharp'?1:.45+.45*adaptive));}
  if(out){const e=cam.matrixWorld.elements,key=(e[8]*9|0)+','+(e[10]*9|0)+','+(cam.position.x/1.5|0)+','+(cam.position.z/1.5|0)+quality;if(key!==gardenKey&&now-gardenAt>90||now-gardenAt>900){gardenAt=now;gardenKey=key;cam.updateMatrixWorld();island3.garden.update(cam,quality==='battery'?.5:quality==='sharp'?1.35:.72+.28*adaptive);}}
 }
-load.hidden=true;requestAnimationFrame(tick);
+lap('all');window.__scene=scene;window.__g={player,cam,renderer,SH,rig,heavens,church,island3,THREE:T,get mode(){return mode},set mode(v){mode=v},get rescue(){return rescue},inspect,closePanel,activateEmote,chef:worship.chef,cloudRows,set flight(v){flightAllowed=v}};load.hidden=true;requestAnimationFrame(tick);
 const firstEntryOverlay=beginEntry();if(!firstEntryOverlay)openReturnedAccount();
 refreshFlightPermission();refreshOwnerVisitorPermission();setInterval(()=>{if(!document.hidden&&(flightAllowed||player.level==='flight'))refreshFlightPermission();},12000);
