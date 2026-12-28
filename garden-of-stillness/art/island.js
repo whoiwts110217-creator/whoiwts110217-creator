@@ -5,11 +5,12 @@ import { buildSea } from './sea.js';
 import { groundMaps, buildGround, pathMesh, buildGrass, plantGarden } from './garden.js';
 import { bench, lantern, edging, arbor, pergola, stone, board, sign, wings } from './fixtures.js';
 import { flames } from './church.js';
+import { SHADOW } from './phone.js';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 export function prepareRenderer(R) { R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.02; R.outputColorSpace = T.SRGBColorSpace; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true; initTextures(R); initMaterials(); }
 // One sun. Its shadow travels with you and is only redrawn when something has moved.
 export function sunRig(scene, R) {
-  const s = new T.DirectionalLight('#ffc078', 5.4), S = 24, N = 2048; s.castShadow = true; s.shadow.mapSize.set(N, N); Object.assign(s.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 1, far: 130 }); s.shadow.normalBias = .035; s.shadow.bias = -.0002; s.shadow.radius = 2.2; scene.add(s, s.target); const f = new T.Vector3(1e6, 0, 0), up = new T.Vector3(0, 1, 0), X = new T.Vector3().crossVectors(up, SUN).normalize(), Y = new T.Vector3().crossVectors(SUN, X).normalize(), q = S * 2 / N; let last = 0;
+  const s = new T.DirectionalLight('#ffc078', 5.4), S = 24, N = SHADOW; s.castShadow = true; s.shadow.mapSize.set(N, N); Object.assign(s.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 1, far: 130 }); s.shadow.normalBias = .035; s.shadow.bias = -.0002; s.shadow.radius = 2.2; scene.add(s, s.target); const f = new T.Vector3(1e6, 0, 0), up = new T.Vector3(0, 1, 0), X = new T.Vector3().crossVectors(up, SUN).normalize(), Y = new T.Vector3().crossVectors(SUN, X).normalize(), q = S * 2 / N; let last = 0;
   const hour = day => { SH.uDay.value = day ? 1 : 0; s.color.set(day ? '#fff0d2' : '#ffc078'); s.intensity = day ? 5.0 : 5.4; SH.uFogA.value.set(day ? '#a6d6e8' : '#8fa9d6'); SH.uFogB.value.set(day ? '#ffeecb' : '#ffb072'); }; hour(true);
   return { sun: s, hour, frame(x, y, z, now, moving, every = 90) { SH.uFocus.value.set(x, y, z); const far = Math.hypot(x - f.x, z - f.z) > 3; if (far) { f.set(x, y, z); const a = Math.round(f.dot(X) / q) * q, b = Math.round(f.dot(Y) / q) * q, c = f.dot(SUN); s.target.position.set(0, 0, 0).addScaledVector(X, a).addScaledVector(Y, b).addScaledVector(SUN, c); s.position.copy(s.target.position).addScaledVector(SUN, 64); s.target.updateMatrixWorld(); s.updateMatrixWorld(); } if (far || moving && now - last > every) { last = now; R.shadowMap.needsUpdate = true; } }, touch() { R.shadowMap.needsUpdate = true; } };
 }

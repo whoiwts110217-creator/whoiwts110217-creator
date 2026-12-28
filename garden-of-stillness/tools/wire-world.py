@@ -186,6 +186,14 @@ R("load.hidden=true;if(!navigator","load.hidden=true;setTimeout(()=>{try{rendere
 # the verified owner can put every folding chair back in its row, where the server offers it
 R("import {readOwnerVisitorPermission,mountOwnerVisitor} from './owner-visitor.js';","import {readOwnerVisitorPermission,mountOwnerVisitor,chairRows} from './owner-visitor.js';")
 R("refresh:$('chairRefresh'),chairs,player,presence});","refresh:$('chairRefresh'),chairs,player,presence,ownerRows:ownerVisitorAllowed?chairRows:null});")
+# phones: lighter pictures, no second copies, and the library painted only once someone is on the way to it
+R("renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,","renderer=new T.WebGLRenderer({canvas,antialias:LEVEL<2,alpha:false,")
+R("import {carePicture} from './picture-care.js';","import {carePicture} from './picture-care.js';\nimport {LEVEL,DENSE} from './art/phone.js';\nimport {settle} from './art/engine.js';\nimport {beginPainting} from './art/hall.js';")
+R("Math.min(Math.max(1.55,devicePixelRatio),2,1760/Math.max(w,h))*adaptive","Math.min(Math.max(1.55,devicePixelRatio),DENSE,1760/Math.max(w,h))*adaptive")
+R("addEventListener('pagehide',savePosition);carePicture(","addEventListener('pagehide',savePosition);const pictureCare=carePicture(")
+R("requestAnimationFrame(tick);if(great.active)","requestAnimationFrame(tick);if(pictureCare.lost)return;if(great.active)")
+R("load.hidden=true;setTimeout(()=>{try{renderer.compileAsync(scene,cam).catch(()=>{});}catch{}},400);","settle(scene);const warm=async list=>{for(const o of list){if(pictureCare.lost)return;try{await renderer.compileAsync(o,cam,scene);}catch{}await new Promise(r=>setTimeout(r,LEVEL?40:0));}},seenFirst=scene.children.filter(o=>o.visible),seenLater=scene.children.filter(o=>!o.visible);\n// a phone makes its surfaces ready one at a time before the curtain lifts, instead of all at once in the first picture\nif(LEVEL){loadText.textContent='Lighting the lamps…';await Promise.race([warm(seenFirst),new Promise(r=>setTimeout(r,12000))]);}load.hidden=true;setTimeout(()=>warm(LEVEL?seenLater:[...seenFirst,...seenLater]),400);")
+R("library.room.visible=player.level!=='flight'","if(inside||!surfaceLevel(player.level))beginPainting();library.room.visible=player.level!=='flight'")
 import os
 O=os.environ.get('OUT',O)
 if os.environ.get('TIMING'):

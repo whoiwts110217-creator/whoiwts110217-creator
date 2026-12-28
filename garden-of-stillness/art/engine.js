@@ -2,6 +2,7 @@
 // one sun, and light indoors that was worked out in advance for every candle, lamp and window.
 import * as T from '../vendor/three.module.min.js';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
+import { FINE } from './phone.js';
 export { T, mergeGeometries };
 export const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -176,8 +177,26 @@ export class Kit {
   }
   box(kind, x, y, z, w, h, d, c, o = {}) { return this.add(kind, o.soft === 0 ? G.box : G.rbox(w, h, d, o.soft), c, at(x, y, z, o.rx || 0, o.ry || 0, o.rz || 0, ...(o.soft === 0 ? [w, h, d] : [1])), o); }
   geo(kind) { const g = mergeGeometries(this.b[kind]); delete this.b[kind]; return g; }
-  build(over = {}) { const g = new T.Group(); g.zones = {}; for (const key in this.b) { const [k, z] = key.split('|'), m = new T.Mesh(mergeGeometries(this.b[key]), over[k] || mats[k]); m.castShadow = k !== 'lit' && k !== 'glass'; m.receiveShadow = k !== 'lit'; if (k === 'glass') m.renderOrder = 3; if (z) { if (!g.zones[z]) g.add(g.zones[z] = new T.Group()); g.zones[z].add(m); } else g.add(m); g[k] = m; } this.b = {}; return g; }
+  build(over = {}) { const g = new T.Group(); g.zones = {}; for (const key in this.b) { const [k, z] = key.split('|'), m = new T.Mesh(join(this.b[key]), over[k] || mats[k]); this.b[key] = null; m.castShadow = k !== 'lit' && k !== 'glass'; m.receiveShadow = k !== 'lit'; if (k === 'glass') m.renderOrder = 3; if (z) { if (!g.zones[z]) g.add(g.zones[z] = new T.Group()); g.zones[z].add(m); } else g.add(m); g[k] = m; } this.b = {}; return g; }
 }
+// Corners that are alike in every way are kept once, and the triangles point at them: the same picture from about a quarter of the memory.
+export function join(list) {
+  const names = ['position', 'normal', 'color', 'gp'], total = list.reduce((s, g) => s + g.attributes.position.count, 0), ix = new Uint32Array(total), at = new Uint32Array(total); let n = 0, o = 0;
+  const f = new Float32Array(1), b = new Uint32Array(f.buffer); let table = new Int32Array(1024);
+  for (const g of list) {
+    const c = g.attributes.position.count, A = names.map(k => g.attributes[k].array); let size = 1024; while (size < c * 2) size *= 2; if (table.length < size) table = new Int32Array(size); table.fill(0, 0, size); const mask = size - 1;
+    for (let i = 0; i < c; i++) {
+      let h = 2166136261; for (const a of A) for (let k = 0; k < 3; k++) { f[0] = a[i * 3 + k]; h = Math.imul(h ^ b[0], 16777619); h ^= h >>> 15; } h &= mask; let j;
+      for (; (j = table[h]); h = h + 1 & mask) { const q = at[j - 1] * 3, p = i * 3; let same = true; for (const a of A) if (a[q] !== a[p] || a[q + 1] !== a[p + 1] || a[q + 2] !== a[p + 2]) { same = false; break; } if (same) break; }
+      if (!j) { at[n] = i; table[h] = j = ++n; } ix[o + i] = j - 1;
+    }
+    g.userData.to = n; o += c;
+  }
+  const r = new T.BufferGeometry(); for (const k of names) { const out = new Float32Array(n * 3); let j = 0; for (const g of list) { const a = g.attributes[k].array; for (const e = g.userData.to; j < e; j++) { const q = at[j] * 3; out[j * 3] = a[q]; out[j * 3 + 1] = a[q + 1]; out[j * 3 + 2] = a[q + 2]; } } r.setAttribute(k, new T.BufferAttribute(out, 3)); }
+  r.setIndex(new T.BufferAttribute(ix, 1)); r.userData.kit = true; return r;
+}
+// Scenery that never changes needs no second copy once the picture chip holds it.
+export const settle = o => { const drop = function () { this.array = null; }; o.traverse(m => { const g = m.geometry; if (!m.isMesh || !g?.userData.kit || g.userData.settled) return; g.userData.settled = true; g.computeBoundingSphere(); g.computeBoundingBox(); for (const a of [g.index, ...Object.values(g.attributes)]) a.onUpload(drop); }); return o; };
 export const still = o => { o.traverse(q => { q.updateMatrix(); q.matrixAutoUpdate = false; }); o.updateMatrixWorld(true); return o; };
 const cache = new Map(), memo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
 // a box whose edges catch the light, as real edges do
@@ -221,6 +240,10 @@ export const extr = (shape, d, bevel = .01, seg = 10) => new T.ExtrudeGeometry(s
 // ruled sheet from a function (u,v) -> [x,y,z]
 export function sheet(f, nu, nv, flip = false) { const p = [], u = [], id = []; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { p.push(...f(i / nu, j / nv)); u.push(i / nu, j / nv); if (i < nu && j < nv) { const a = i * (nv + 1) + j, b = a + 1, c = a + nv + 1, d = c + 1; flip ? id.push(a, b, c, b, d, c) : id.push(a, c, b, b, c, d); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setIndex(id); g.computeVertexNormals(); return g; }
 export const canvasTex = (c, o = {}) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; Object.assign(t, o); return t; };
+// Once a finished drawing has reached the picture chip, the sheet it was drawn on is handed back: phones count every sheet.
+export const once = t => { t.onUpdate = () => { const c = t.image; t.onUpdate = null; if (c?.getContext) c.width = c.height = 0; }; return t; };
+// a drawing sheet that keeps its own measurements but holds fewer dots on a phone
+export const paper = (w, h = w) => { const [c, g] = canvas(Math.round(w * FINE), Math.round(h * FINE)); g.scale(c.width / w, c.height / h); g.imageSmoothingQuality = 'high'; return [c, g]; };
 export const canvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 // candle flame: always faces you, never the same twice
 export const flameMat = () => new T.ShaderMaterial({ uniforms: { t: SH.uT, k: { value: 1 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, vertexShader: `varying vec2 q;varying float s;

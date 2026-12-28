@@ -1,10 +1,11 @@
 // Every window in the church, drawn one piece of glass at a time with its leading.
 // Symbols only: no faces, and no picture of God. The words are the King James Version, letter for letter.
 import { T, TAU, J, lerp, rng, canvas } from './engine.js';
+import { FINE } from './phone.js';
 const LEAD = '#040208', c1 = new T.Color();
 const shade = (c, k) => { c1.set(c); c1.r = Math.min(1, c1.r * k); c1.g = Math.min(1, c1.g * k); c1.b = Math.min(1, c1.b * k); return '#' + c1.getHexString(); };
 export class Glazier {
-  constructor(w, h, px, seed = 77) { [this.c, this.g] = canvas(Math.round(w * px), Math.round(h * px)); this.w = w; this.h = h; this.px = px; this.seed = seed; const g = this.g; g.lineJoin = g.lineCap = 'round'; g.fillStyle = '#000'; g.fillRect(0, 0, this.c.width, this.c.height); g.setTransform(px, 0, 0, -px, this.c.width / 2, this.c.height); this.r = rng(seed); this.u = w / .36; }
+  constructor(w, h, px, seed = 77) { px *= FINE; [this.c, this.g] = canvas(Math.round(w * px), Math.round(h * px)); this.w = w; this.h = h; this.px = px; this.seed = seed; const g = this.g; g.lineJoin = g.lineCap = 'round'; g.fillStyle = '#000'; g.fillRect(0, 0, this.c.width, this.c.height); g.setTransform(px, 0, 0, -px, this.c.width / 2, this.c.height); this.r = rng(seed); this.u = w / .36; }
   L(k = 1) { return .0050 * this.u * k * (this.thin || 1); }
   piece(draw, colour, lead = 1, jit = .3) { const g = this.g; g.beginPath(); draw(g); g.fillStyle = shade(colour, 1 - jit * .6 + this.r() * jit); g.fill(); if (lead) { g.strokeStyle = LEAD; g.lineWidth = this.L(lead); g.stroke(); } }
   poly(p, colour, lead, jit) { this.piece(g => { p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); }, colour, lead, jit); }
