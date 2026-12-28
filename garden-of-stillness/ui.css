@@ -179,3 +179,34 @@ header .brand,.brand{background:none;border:0;border-radius:0;padding:0 0 0 2px;
 }
 @media(pointer:coarse) and (max-height:480px){#hint,#contextActions #hint{width:auto;max-width:60vw}#compass{top:calc(max(10px,env(safe-area-inset-top)) + 4px)!important;left:50%!important;transform:translateX(-50%)!important}.actions button{width:56px;height:56px}#panel{max-height:94dvh}}
 @media(pointer:fine) and (min-width:761px){#hint,#contextActions #hint{font-size:20px}#contextActions{bottom:calc(44px + env(safe-area-inset-bottom))}}
+
+/* the real bindings, wherever a book is offered */
+#panel .volume-card{padding:0;min-height:0;border:0;background:none;box-shadow:none;border-radius:4px 8px 8px 4px;position:relative;transition:transform .16s ease;justify-content:flex-start}
+#panel .volume-card canvas{width:100%;height:auto;display:block;border-radius:4px 8px 8px 4px;background:var(--cover);box-shadow:0 1px 0 #fff3 inset,2px 3px 0 #d9b86a,0 10px 18px #0009}
+#panel .volume-card:hover{transform:translateY(-3px)}#panel .volume-card:active{transform:translateY(1px) scale(.985)}
+#panel .volume-card small{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);padding:2px 9px;border-radius:20px;background:#a80f2c;color:#fff2d0;font:600 14px/1.2 var(--text);white-space:nowrap;box-shadow:0 2px 6px #0009}
+#panel .volume-card:focus-visible{outline:3px solid #ffd98a;outline-offset:4px}
+#panel .book-banner:has(canvas){grid-template-columns:auto 1fr;column-gap:14px;text-align:left;align-items:center;padding:10px 14px 10px 10px}
+#panel .book-banner canvas{grid-row:1/4;width:74px;height:auto;border-radius:3px 6px 6px 3px;box-shadow:2px 2px 0 #d9b86a,0 6px 14px #000a}
+#panel .book-banner:has(canvas) span{align-self:end}#panel .book-banner:has(canvas) small{align-self:start}
+@media(prefers-reduced-motion:reduce){#panel .volume-card{transition:none}}
+#panel.atlas-open .book-banner:has(canvas){column-gap:16px;padding:8px 12px 8px 8px}#panel.atlas-open .book-banner canvas{width:60px}
+@media(min-width:640px){#panel .volumes{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:14px 12px}}
+@media(max-height:480px) and (orientation:landscape){#panel svg.map{max-height:74dvh;width:auto;max-width:100%;margin-inline:auto;display:block;aspect-ratio:1}#panel svg.library-map{aspect-ratio:auto}#panel .volumes{grid-template-columns:repeat(auto-fill,minmax(98px,1fr))}}
+/* while the opening plays, only its own words are on screen */
+#world:has(#entryIntro)>:not(#entryIntro,canvas,.vignette,#load){opacity:0!important}
+#world:has(#run:disabled) :is(#stick,#run,#turn){opacity:0!important;pointer-events:none}
+
+/* the trail panel stays small, so the gate itself can be read */
+#trailHud:not([hidden]){display:grid;grid-template-columns:1fr auto;gap:7px 10px;align-items:center;padding:10px 12px;margin:0}
+#trailHud .trail-top,#trailChoices{grid-column:1/-1;margin:0}#trailHud .trail-top{display:flex;align-items:center;gap:10px}#trailHud .trail-top strong{flex:1}
+#trailChoices{display:grid;grid-template-columns:1fr auto 1fr;gap:7px}#trailChoices[hidden]{display:none}
+#trailChoices button{margin:0;min-height:48px;padding:6px 10px;font:600 16px/1.15 var(--text);border-radius:10px;opacity:1;color:#fff6dc}
+#trailChoices button:nth-child(1){background:linear-gradient(#1b4bb8,#0c2a74)}#trailChoices button:nth-child(2){background:linear-gradient(#8a5d10,#573706)}#trailChoices button:nth-child(3){background:linear-gradient(#b3173a,#5c0820)}
+#trailChoices button:disabled{filter:saturate(.62) brightness(.78)}#trailChoices button[aria-pressed=true]{outline:3px solid #ffd98a;outline-offset:1px;filter:none}
+#trailMode,#trailStatus,#trailStats{grid-column:1;margin:0;font:15px/1.25 var(--text)}#trailMode{color:#e2d5ee}#trailStatus{color:#fff0cd}#trailStats{color:#ffd67e}
+#trailPause,#trailRead{grid-column:2;margin:0;min-height:44px;padding:6px 14px}#trailPause{grid-row:3/span 2}#trailRead{grid-row:5}#trailHud:has(#trailRead:not([hidden])) #trailMode{display:none}#trailHud:has(#trailRead:not([hidden])) #trailStatus{grid-column:1/-1;grid-row:3}#trailHud:has(#trailRead:not([hidden])) #trailPause{grid-row:4;grid-column:1;justify-self:start}#trailHud:has(#trailRead:not([hidden])) #trailRead{grid-row:4}#trailHud:has(#trailRead:not([hidden])) #trailStats{display:none}
+#trailChoices button[aria-pressed=true]{color:#fff6dc!important}#trailChoices button:nth-child(1)[aria-pressed=true]{background:linear-gradient(#2f6bf0,#143f9c)}#trailChoices button:nth-child(2)[aria-pressed=true]{background:linear-gradient(#c98a1a,#7a5008)}#trailChoices button:nth-child(3)[aria-pressed=true]{background:linear-gradient(#e0284f,#8a0d2e)}
+@media(max-width:700px){#trailHud:not(:has(#trailRead:not([hidden]))) #trailStats{display:none}}
+@media(min-width:900px){#trailHud:not([hidden]){left:18px;right:auto;top:96px;transform:none;width:350px;max-width:350px}}
+@media(max-height:480px) and (orientation:landscape){#trailHud:not([hidden]){left:max(10px,env(safe-area-inset-left));right:auto;top:74px;transform:none;width:300px;max-width:42vw}#trailHud:not(:has(#trailRead:not([hidden]))) :is(#trailMode,#trailStats){display:none}}

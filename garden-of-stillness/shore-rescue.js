@@ -85,8 +85,8 @@ export function createRescueAngel(T,scene,createCharacter,cloudStyle={}){
  const stoolMat=new T.MeshStandardMaterial({color:0x6a4020,roughness:.5}),stoolTop=new T.MeshStandardMaterial({color:0x8a5630,roughness:.45});
  const seatHeight=.737;
  function block(name,x,y,z,w,h,d,mat=stoolMat){const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.name=name;m.position.set(x,y,z);group.add(m);return m;}
- const seat=block('Cloud fishing stool seat',0,seatHeight-.034,.035,.53,.068,.43,stoolTop);
- for(const x of [-.18,.18])for(const z of [-.11,.15])block('Cedar stool leg',x,.46,z,.065,.49,.065);
+ const seat=block('Cloud fishing stool seat',0,seatHeight-.034,-.055,.53,.068,.43,stoolTop);
+ for(const x of [-.18,.18])for(const z of [-.20,.08])block('Cedar stool leg',x,.46,z,.065,.49,.065);
  const wings=[];
  for(const sign of [-1,1]){const joint=new T.Group();joint.name='Articulated feather wing';joint.position.set(sign*.10,1.40,.17);joint.scale.x=1;joint.userData.sign=sign;group.add(joint);wings.push(joint);joint.add(featherWing(sign,1.18));}
  const rodLength=2.32,gripBack=.17,rodTip=new T.Vector3(),rodBase=new T.Vector3(),rodDirection=new T.Vector3(.03,.48,-.876).normalize();

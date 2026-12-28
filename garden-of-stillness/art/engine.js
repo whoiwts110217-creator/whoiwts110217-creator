@@ -25,7 +25,7 @@ const HEAD = `
 varying vec3 vWP;uniform highp sampler3D uN,uVol,uVolB;uniform sampler2D uPanes,uRoom;uniform vec3 uSunD,uFogA,uFogB;uniform float uT,uDay,uFlick,uGlass,uSunK,uFogK;uniform sampler2D uGnd;uniform vec3 uFocus;
 vec4 nz(vec3 p){return texture(uN,p);}
 float inChurch(vec3 p){return smoothstep(6.78,6.5,abs(p.x))*smoothstep(13.2,12.9,abs(p.z))*smoothstep(.1,-.25,p.y-(16.2-abs(p.x)*1.1))*step(.98,p.y);}
-float inBelow(vec3 p){return step(p.y,.98)*step(abs(p.x),17.3)*step(p.z,13.)*step(-43.,p.z)*step(.5,1.-step(1.5,p.z)*(1.-step(4.4,p.x)*step(p.x,6.4)));}
+float inBelow(vec3 p){return step(p.y,.98)*step(-9.4,p.y)*step(abs(p.x),17.3)*step(p.z,13.)*step(-43.,p.z)*step(.5,1.-step(1.5,p.z)*(1.-step(4.4,p.x)*step(p.x,6.4)));}
 vec2 paneUV(vec3 p,float side){return side<.5?vec2((p.z+13.)/26.,.75+clamp((p.y-1.)/6.5,0.,1.)*.25):side<1.5?vec2((p.z+13.)/26.,.5+clamp((p.y-1.)/6.5,0.,1.)*.25):side<2.5?vec2((p.x+7.)/28.,clamp((p.y-1.)/14.,0.,1.)*.5):vec2((p.x+7.)/28.+.5,clamp((p.y-1.)/14.,0.,1.)*.5);}
 // colour the sun has taken on by the time it reaches p: which pane did it come through?
 vec3 sunThrough(vec3 p){float tx=(-6.52-p.x)/uSunD.x,tz=(13.-p.z)/uSunD.z;vec3 a=p+uSunD*tx,b=p+uSunD*tz;bool w=tx<tz;vec3 q=w?a:b;vec2 uv=paneUV(q,w?0.:3.);vec3 c=textureLod(uPanes,uv,0.).rgb;return c*(w?step(abs(q.z),12.9)*step(q.y,7.4):step(abs(q.x),6.9)*step(q.y,14.9));}
