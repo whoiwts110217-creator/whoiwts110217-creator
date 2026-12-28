@@ -45,10 +45,10 @@ export function mountScriptureSphere(canvas,entries,{onSelect,cover=null,pauseBu
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
   const cx=width/2,cy=height/2,r=Math.min(width,height)*.39;
   let grad=ctx.createRadialGradient(cx-r*.28,cy-r*.3,4,cx,cy,r*1.18);
-  grad.addColorStop(0,'#244b49');grad.addColorStop(.68,'#122e33');grad.addColorStop(1,'#0c1d26');
+  grad.addColorStop(0,'#281542');grad.addColorStop(.68,'#190d29');grad.addColorStop(1,'#12091e');
   ctx.fillStyle=grad;ctx.beginPath();ctx.arc(cx,cy,r*1.12,0,TAU);ctx.fill();
-  ctx.strokeStyle='#b6d9bc66';ctx.lineWidth=1;ctx.stroke();
-  ctx.strokeStyle='#b6d9bc25';for(let k=-2;k<=2;k++){ctx.beginPath();ctx.ellipse(cx,cy+k*r*.34,r*Math.sqrt(1-(k*.34)**2),r*.16,0,0,TAU);ctx.stroke();}
+  ctx.strokeStyle='#c4b6d366';ctx.lineWidth=1;ctx.stroke();
+  ctx.strokeStyle='#c4b6d325';for(let k=-2;k<=2;k++){ctx.beginPath();ctx.ellipse(cx,cy+k*r*.34,r*Math.sqrt(1-(k*.34)**2),r*.16,0,0,TAU);ctx.stroke();}
   for(let k=0;k<4;k++){ctx.beginPath();ctx.ellipse(cx,cy,r*Math.abs(Math.sin(yaw+k*Math.PI/4))+.5,r,0,0,TAU);ctx.stroke();}
   const projection=projectSphere(points,yaw,pitch),base=cover?clamp(350/Math.sqrt(entries.length),18,49):clamp(128/Math.sqrt(entries.length),4,23);
   hit=[];
@@ -58,8 +58,8 @@ export function mountScriptureSphere(canvas,entries,{onSelect,cover=null,pauseBu
    if(art){
     const h=base*scale,w=h*.8;ctx.drawImage(art[p.i],px-w/2,py-h/2,w,h);ctx.strokeStyle=active?'#fff0b3':'#dbcb9377';ctx.strokeRect(px-w/2,py-h/2,w,h);hit.push({...p,px,py,hw:Math.max(w/2,11),hh:Math.max(h/2,11)});
    }else{
-    const rad=base*scale;ctx.fillStyle=active?'#ffe6a0':front?'#d9b96c':'#8db2aa';ctx.beginPath();ctx.arc(px,py,rad,0,TAU);ctx.fill();
-    if(front&&(entries.length<=150||active)){ctx.fillStyle='#10242a';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 '+Math.max(8,Math.min(13,rad*1.15))+'px system-ui';ctx.fillText(entry.short,px,py,rad*1.9);}
+    const rad=base*scale;ctx.fillStyle=active?'#ffe6a0':front?'#d9b96c':'#9c8eac';ctx.beginPath();ctx.arc(px,py,rad,0,TAU);ctx.fill();
+    if(front&&(entries.length<=150||active)){ctx.fillStyle='#150b22';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 '+Math.max(8,Math.min(13,rad*1.15))+'px Grenze, Georgia, serif';ctx.fillText(entry.short,px,py,rad*1.9);}
     hit.push({...p,px,py,hw:Math.max(rad,8),hh:Math.max(rad,8)});
    }
   }

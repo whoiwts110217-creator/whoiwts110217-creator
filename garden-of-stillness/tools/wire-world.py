@@ -13,7 +13,7 @@ def cut(a,b,new,inc=False):
     i=s.find(a); j=s.find(b,i+len(a)) if i>=0 else -1
     if i<0 or j<0: print('CUT?',a[:60],'|',b[:60],i,j);return
     s=s[:i]+new+s[j+(len(b) if inc else 0):]
-R("import * as T from './vendor/three.module.min.js';","import {T,SH} from './art/engine.js';\nimport {prepareRenderer,sunRig,raiseIsland,createWildlife} from './art/island.js';\nimport {buildChurch,flames,candles,shafts} from './art/church.js';\nimport {OUTDOOR_STAGE} from './outdoor-stage.js';\nimport {GARDEN_ARCH} from './garden-arch.js';")
+R("import * as T from './vendor/three.module.min.js';","import {T,SH} from './art/engine.js';\nimport {prepareRenderer,sunRig,raiseIsland,createWildlife} from './art/island.js';\nimport {buildChurch,flames,candles,shafts} from './art/church.js';\nimport {layPlanting} from './art/planting.js';\nimport {OUTDOOR_STAGE} from './outdoor-stage.js';\nimport {GARDEN_ARCH} from './garden-arch.js';")
 for m in ["import {raiseGothicChurch} from './gothic-church.js';\n","import {createMeadowGrass} from './meadow-grass.js';\n","import {createRicherLook} from './richer-look.js';\n","import {buildCelestialSky} from './celestial.js';\n","import {createWildlife} from './wildlife.js';\n"]: R(m,'')
 R("antialias:false,alpha:false","antialias:true,alpha:false")
 cut("scene.background=new T.Color(GARDEN_REALM","const cam=","const airStub={near:80,far:240};\n")
@@ -36,6 +36,9 @@ R("bedPlots.push({x,z,rx,rz});","bedPlots.push({x,z,rx,rz});bedNow={x,z,w,d,vari
 R("  flower(x+xx,z+zz,size,col);\n }\n}","  flower(x+xx,z+zz,size,col);\n }\n bedNow=null;\n}")
 R("for(const b of GARDEN_BENCHES)gardenBench(b.x,b.z,b.yaw);","for(const b of GARDEN_BENCHES){gardenBench(b.x,b.z,b.yaw);plan.benches.push(b);}")
 R("buildPathLamp({x:s*3.25,z,ground:H,inst,geo,materials:m,solid});","{buildPathLamp({x:s*3.25,z,ground:H,inst,geo,materials:m,solid});plan.lamps.push({x:s*3.25,z});}")
+cut("// Garden: symmetrical beds,","batchZone='outside';","// Garden: long natural drifts of planting (art/planting.js). The old bordered beds and clipped rows are only counted\n// through, so that every tree, rock and cloud after them keeps its place; none of them is drawn.\n")
+R("function gardenBench(x,z,ry){","plan.flowers.length=plan.bushes.length=plan.beds.length=bedPlots.length=0;\nplan.planting=layPlanting({pathClearance,bedKeepouts});\nfunction gardenBench(x,z,ry){")
+R("const shoreRocks=createRockField(","for(const t of plan.planting.trees){plan.trees.push(t);solid(t.x-.2,t.x+.2,t.z-.2,t.z+.2);}\nplan.bushes.push(...plan.planting.shrubs);for(const q of plan.planting.stones)plan.rocks.push({...q,y:H(q.x,q.z)+q.sy*.15});\nconst shoreRocks=createRockField(")
 R("function tree(x,z,h,type,render=true){const plant=(...args)=>{if(render)inst(...args);};","function tree(x,z,h,type,render=true){if(render)plan.trees.push({x,z,h,type});const plant=()=>{};")
 R("if(p){[x,z]=p;inst(geo.cone,m.leaf,x,H(x,z)+sz*.52,z,sz*.38,sz*1.2,sz*.38,ry,0,rz,col);}","if(p){[x,z]=p;plan.sprigs.push({x,z,sz});}")
 cut("const cloudMat=mat(","\nfor(let i=0;i<13;i++)","const cloudMat=new T.MeshStandardMaterial({color:0xffe9d8,roughness:1,emissive:0x5a3a66,emissiveIntensity:.5}),cloudRows=[],clouds=[];",False)
@@ -43,7 +46,7 @@ cut("let lastCloud=-1;","// Additional close-up","")
 R("createWildlife(T,scene,{geo,mat,range,rand,pick,ground:H})","createWildlife(scene,{range,rand,pick,ground:H})")
 cut("const staticGardenCull=","let lastLod","")
 R("const architectureBatch=batchOpaqueMeshes(T,scene,stationaryMeshes);canvas.dataset.architectureBatch=architectureBatch.before+':'+architectureBatch.after;\n","")
-cut("const fixedScenery=","const chairs=","plan.solids=solids.slice();\nconst island3=raiseIsland(scene,renderer,{land:landGeo,radius,H,plan,paths:pathLines,pathGeos,bedEdge:bedEdgeSegments,bedShape:()=>roundedBedGeometry(T),arch:GARDEN_ARCH,stage:OUTDOOR_STAGE,stones:DISCOVERIES,boardAt:BULLETIN_POINT,low:innerWidth*innerHeight*devicePixelRatio>9e6});\nconst island=island3.island,heavens=island3.heaven;exteriorDetails.push(...island3.outdoors);\nconst fieldMeshes=new Set(island3.garden.fields.flatMap(f=>f.v.flat(2)));\n")
+cut("const fixedScenery=","const chairs=","plan.solids=solids.slice();\nconst island3=raiseIsland(scene,renderer,{land:landGeo,radius,H,plan,paths:pathLines,pathGeos,arch:GARDEN_ARCH,stage:OUTDOOR_STAGE,stones:DISCOVERIES,boardAt:BULLETIN_POINT,low:innerWidth*innerHeight*devicePixelRatio>9e6});\nconst island=island3.island,heavens=island3.heaven;exteriorDetails.push(...island3.outdoors);\nconst fieldMeshes=new Set(island3.garden.fields.flatMap(f=>f.v.flat(2)));\n")
 R("scene.children.filter(o=>!o.isLight&&o!==sky&&o!==sun.target)","scene.children.filter(o=>!o.isLight&&o!==heavens.dome&&o!==heavens.heavens&&o!==sun.target&&!fieldMeshes.has(o))")
 cut("canvas.dataset.staticTransforms=","const inspections=[","")
 cut("const grass=createMeadowGrass(","function feet(","")
@@ -68,7 +71,43 @@ function frameIsland(now,out,layer){
 """)
 R("if(now-renderedAt<30)return;","if(now-renderedAt<pace)return;if(pace<20&&now>4000){paceSum+=now-renderedAt;if(++paceN>=90){if(paceSum/paceN>21)pace=29;paceSum=paceN=0;}}")
 R("let hintLast='',hintSince=0;","let hintLast='',hintSince=0,pace=12,paceSum=0,paceN=0;")
+# --- wording and behaviour the owner asked for
+R("These original windows use traditional geometric patterns and Christian cross motifs rather than copying an existing church window.","Each of these original windows tells a Bible story in jewel coloured glass, with its own words from Scripture set beneath it: eight along the nave, John 3:16 above the altar, and the vine and the lamp beside the door.")
+R("Your reflection (stored only on this device)","Your reflection")
+R("""$('pieSlice').onclick=()=>activateEmote('eat');""","""$('pieSlice').onclick=()=>{closePanel();if(worship.chef.serve(player,near=>{if(rescue.active||paused||player.emote&&player.emote!=='eat')return;if(near)activateEmote('eat');else $('hint').textContent='Your slice is keeping warm at the pie table.';}))$('hint').textContent='The chef is cutting you a slice…';};""")
+R("SH.uT.value=time;const air=cameraView==='aerial';","SH.uT.value=time;const air=cameraView==='aerial';syncHiddenLoreVisibility(island3.sea.lore,player,{flightAuthorized:flightAllowed,winged:player.level==='flight'&&flightAllowed,cameraView,rescuing:rescue.active,shoreRadius:radius});")
+s=s.replace("isBeyondWaterEdge} from './island-edge.js'","isBeyondWaterEdge,syncHiddenLoreVisibility} from './island-edge.js'")
+# --- the Great Bible
+s="import {createGreatBible,restingBibles} from './art/bible.js';\n"+s
+R("flames(church.root,candles);","flames(church.root,candles);restingBibles(church.root);")
+
+R("const seats=GARDEN_BENCHES.map","""// The Great Bible stands on the altar, the pulpit and the lectern. It adds to the sixty-six volumes; it replaces nothing.
+const BIBLE_STANDS=new Set(['Altar and cross','Pulpit','Lectern']);
+const great=createGreatBible({renderer,world:scene,camera:cam,names:BOOKS,collections:COLLECTIONS,getBible,search:searchBible,library:librarySave,persist:persistLibrary,altarLit:church.altarLit,
+ size:{get:()=>readerSize,set:v=>{readerSize=v;try{localStorage.setItem('garden-reader-size',String(v));}catch{}}},
+ links:{atlas:b=>b===null?showLibraryIndex():openBookSphere(b),plain:(b,c,v)=>openBible(b,c,Math.floor((v-1)/12),false,v),shelf:b=>showBookLocator(b),borrow:(b,c,v)=>{if(copies.borrow({book:b,chapter:c,page:Math.floor((v-1)/12)})){$('hint').textContent='Borrowed '+BOOKS[b]+' · in inventory.';updateCopies();}else $('hint').textContent='You already have a copy with you. Set it down before borrowing another.';}},
+ onOpen:()=>{clearInput();stopFollowing(false);deviceCheck.interrupt();paused=true;modalGuard.open();refreshWorship();},
+ onClose:()=>{paused=false;modalGuard.close();refreshWorship();keys.clear();last=performance.now();canvas.focus({preventScroll:true});}});
+function openGreat(at){if(!$('panel').hidden)closePanel();great.open(at);}
+$('greatBtn').onclick=()=>openGreat();
+const seats=GARDEN_BENCHES.map""")
+R("""<div class="grid"><button id="readFixture">Read passage in context</button><button id="readBible">Open the complete Bible</button></div>`);""","""<div class="grid">${BIBLE_STANDS.has(o.name)?'<button id="readGreat">Open the Great Bible</button>':''}<button id="readFixture">Read passage in context</button><button id="readBible">Open the complete Bible</button></div>`);if($('readGreat'))$('readGreat').onclick=()=>openGreat();""")
+R("function tick(now){requestAnimationFrame(tick);","function tick(now){requestAnimationFrame(tick);if(great.active){great.frame(now);last=now;return;}")
+R("hudHidden($('interact'),!near||paused||rescue.active);","hudHidden($('interact'),!near||paused||rescue.active);hudHidden($('greatBtn'),!near||paused||rescue.active||!BIBLE_STANDS.has(near.name));")
+R("""<div class="grid"><button id="findVerse">Search scripture</button>""","""<div class="grid"><button id="openGreat">Open the Great Bible</button><button id="findVerse">Search scripture</button>""")
+R("$('findVerse').onclick=searchScripture;$('reflections')","$('openGreat').onclick=()=>openGreat();$('findVerse').onclick=searchScripture;$('reflections')")
+# --- maps and small interface things
+import sys; sys.path.insert(0,'/tmp/claude-0/s/354652514005/scratchpad/g')
+from recolour import recolour as _rc
+for _k in ('showLibraryMap','showRealmMap','showBookLocator'):
+    _i=s.index('function '+_k+'('); _j=s.index('\n}',_i); s=s[:_i]+_rc(s[_i:_j]).replace('font-size="10"','font-size="13" font-weight="600"').replace('font-size="11"','font-size="13" font-weight="600"').replace('#c2ab83','#6b4a2c').replace('#756344','#1a1140').replace('#a98e68','#8a0c24')+s[_j:]
+_i=s.index('<circle cx="160" cy="160" r="138.24"'); _j=s.index('${trail.state.active?GATES.map',_i)
+s=s[:_i]+'<image href="${islandChart({radius,trees:plan.trees,paths:pathLines,pie:{x:7.2,z:15.15},stage:OUTDOOR_STAGE})}" width="320" height="320"/>'+s[_j:]
+R('<circle cx="${locX}" cy="${locY}" r="4.5" fill="#fff" stroke="#273f35" stroke-width="1.5"/>','<g transform="translate(${locX} ${locY}) rotate(${-player.yaw*180/Math.PI})"><circle r="9" fill="#ffd67e" opacity=".35"/><path d="M0-9 5.5 6 0 3-5.5 6Z" fill="#fff" stroke="#a3122f" stroke-width="1.6" stroke-linejoin="round"/></g>')
+R('White marker: your position. ','The white arrow is you, facing the way you look. ')
+R("""if($('borrowedBtn').textContent!==label)$('borrowedBtn').textContent=label;""","""if($('borrowedBtn').textContent!==label)$('borrowedBtn').textContent=label;hudData($('borrowedBtn'),'held',b?1:0);""")
+s="import {islandChart} from './art/map.js';\n"+s
 import os
 if os.environ.get('TIMING'):
-    s=s.replace("prepareRenderer(renderer);","const T0=performance.now(),lap=n=>console.log('THREE lap',n,Math.round(performance.now()-T0));prepareRenderer(renderer);lap('tex');").replace("const church=buildChurch(","lap('terrain');const church=buildChurch(").replace("plan.solids=solids.slice();","lap('church');plan.solids=solids.slice();").replace("const island=island3.island","lap('island');const island=island3.island").replace("load.hidden=true;","lap('all');window.__scene=scene;load.hidden=true;")
+    s=s.replace("prepareRenderer(renderer);","const T0=performance.now(),lap=n=>console.log('THREE lap',n,Math.round(performance.now()-T0));prepareRenderer(renderer);lap('tex');").replace("const church=buildChurch(","lap('terrain');const church=buildChurch(").replace("plan.solids=solids.slice();","lap('church');plan.solids=solids.slice();").replace("const island=island3.island","lap('island');const island=island3.island").replace("load.hidden=true;","lap('all');window.__scene=scene;window.__g={player,great,cam,renderer,SH,rig,heavens,church,island3,THREE:T,get mode(){return mode},set mode(v){mode=v},get rescue(){return rescue},inspect,closePanel,activateEmote,chef:worship.chef,cloudRows,set flight(v){flightAllowed=v}};load.hidden=true;")
 open(O,'w').write(s)
