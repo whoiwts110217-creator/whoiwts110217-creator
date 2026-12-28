@@ -9,6 +9,19 @@ export function seatingState({rows,selectedId,player,shared,occupied=()=>false,b
   return {id:p.id,row,chosen,used,blocked:isBlocked,disabled:busy||!shared||player.seated||!near||taken||(!chosen&&!!row)||isBlocked};
  })};
 }
+// Your own last move, kept while the page is open: it can be taken back as long as nobody has moved that chair since.
+let lastMove=null;
+export function undoState(last,rows,player,{shared=true,occupied=()=>false,blocked=()=>false}={}){
+ if(!last)return {can:false,text:''};
+ const row=rows.find(r=>r.id===last.id),name='Chair '+(last.id+1);
+ if(!row||row.rev!==last.rev)return {can:false,gone:true,text:name+' has been moved again since, so there is nothing to undo.'};
+ if(rows.some(r=>r.id!==last.id&&r.slot===last.from.slot))return {can:false,text:'Another chair stands there now.'};
+ if(!shared||player.seated||occupied(chairAt(row)))return {can:false,text:name+' is in use, or you are seated.'};
+ const home=CHAIR_SLOTS[last.from.slot];
+ if(Math.hypot(player.x-home.x,player.z-home.z)<.72)return {can:false,text:'Step back a little so '+name+' can return.'};
+ if(blocked(home))return {can:false,text:'Someone is standing where '+name+' was.'};
+ return chairNear(player,row,2.1)?{can:true,row,text:'Undo: put '+name+' back'}:{can:false,text:'Walk to '+name+' to put it back.'};
+}
 export function mountSeatingPanel({grid,direction,summary,feedback,refresh,chairs,player,presence}){
  let active=true,busy=false,selectedId=chairs.nearby(player)?.id,selectedRev;
  const cells=new Map(),doc=grid.ownerDocument,map=doc.createElement('div');map.className='chair-map';grid.append(map);
@@ -20,11 +33,16 @@ export function mountSeatingPanel({grid,direction,summary,feedback,refresh,chair
    b.onclick=async()=>{if(!active||b.disabled||busy)return;const state=read();if(!state.canMove||state.slots[slot].disabled)return;
     const selected=state.selected;busy=true;feedback.textContent='Updating seating…';update();
     const result=await presence.community('moveChair',{chair:selected.id,slot,orientation:+direction.value,expectedRev:selected.rev});
+    const now=chairs.rows.find(r=>r.id===selected.id);if(!result.error&&now&&now.rev>selected.rev)lastMove={id:selected.id,from:{slot:selected.slot,orientation:selected.orientation},rev:now.rev};
     if(!active)return;busy=false;feedback.textContent=result.error||'Chair moved. Everyone can see the updated seating.';update();
    };
   }
  }
  heading('ENTRANCE · LIBRARY STAIRS');
+ const undo=doc.createElement('button');undo.type='button';undo.id='undoChair';undo.hidden=true;refresh.after?.(undo);
+ const undoNow=()=>undoState(lastMove,chairs.rows,player,{shared:presence.state==='shared',occupied:c=>presence.chairOccupied(c),blocked:p=>presence.spaceOccupied(p)});
+ undo.onclick=async()=>{const u=undoNow();if(!active||busy||!u.can)return;const m=lastMove;busy=true;feedback.textContent='Putting it back…';update();
+  const result=await presence.community('moveChair',{chair:m.id,slot:m.from.slot,orientation:m.from.orientation,expectedRev:u.row.rev});if(!result.error)lastMove=null;if(!active)return;busy=false;feedback.textContent=result.error||'Chair '+(m.id+1)+' is back where it was.';update();};
  function read(){return seatingState({rows:chairs.rows,selectedId,player,shared:presence.state==='shared',occupied:c=>presence.chairOccupied(c),blocked:p=>presence.spaceOccupied(p),busy});}
  function update(){if(!active)return;const s=read();
   if(s.selected&&selectedRev!==s.selected.rev){direction.value=String(s.selected.orientation);selectedRev=s.selected.rev;}
@@ -36,6 +54,7 @@ export function mountSeatingPanel({grid,direction,summary,feedback,refresh,chair
    if(b.textContent!==glyph)b.textContent=glyph;if(b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label);b.disabled=!!item.disabled;
   }
   refresh.disabled=busy||presence.state!=='shared';
+  {const u=undoNow();undo.hidden=!u.text;undo.disabled=busy||!u.can;if(undo.textContent!==u.text)undo.textContent=u.text;}
  }
  refresh.onclick=async()=>{if(busy||!active)return;busy=true;update();const result=await presence.community('chairs');if(!active)return;busy=false;feedback.textContent=result.error||'Seating map updated.';update();};
  update();
