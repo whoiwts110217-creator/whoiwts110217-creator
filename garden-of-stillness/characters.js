@@ -26,7 +26,7 @@ export function poseCharacter(actor,{moving=false,time=0,seated=false,emote='',s
  const {joints,previousPose}=actor;
  const previous=actor.poseTime!=null,steps=measureSteps(actor,previous?time-actor.poseTime:1,phase);
  if(previous)for(let i=0;i<joints.length;i++){const r=joints[i].rotation,k=i*3;previousPose[k]=r.x;previousPose[k+1]=r.y;previousPose[k+2]=r.z;}
- const yBefore=pelvis.position.y,dt=actor.poseTime==null?1:Math.max(.001,Math.min(.15,time-actor.poseTime));actor.poseTime=time;
+ const yBefore=pelvis.position.y,elapsed=previous?Math.max(0,time-actor.poseTime):1,dt=actor.poseTime==null?1:Math.max(.001,Math.min(.15,time-actor.poseTime));actor.poseTime=time;
  pelvis.position.y=.84;pelvis.rotation.set(0,0,0);chest.rotation.set(Math.sin(t*1.5)*.013,0,0);head.rotation.set(0,0,0);
  pie.visible=false;book.visible=false;
  for(let i=0;i<2;i++){const s=i?1:-1;arms[i].rotation.set(0,0,s*.07);elbows[i].rotation.set(.12,0,0);wrists[i].rotation.set(0,0,0);legs[i].rotation.set(0,0,0);knees[i].rotation.set(0,0,0);ankles[i].rotation.set(0,0,0);}
@@ -60,5 +60,6 @@ export function poseCharacter(actor,{moving=false,time=0,seated=false,emote='',s
    case 'playkeys':both(-.55,-.68,.10);wrists[0].rotation.x=beat*.10;wrists[1].rotation.x=-beat*.10;break;
    case 'playdrums':both(-.66,-.65,.10);elbows[0].rotation.x+=beat*.22;elbows[1].rotation.x-=beat*.22;break;
  }
- if(previous){const a=1-Math.exp(-dt*(15+(emote?0:75*striding)));for(let i=0;i<joints.length;i++){const j=joints[i],k=i*3,x=previousPose[k],y=previousPose[k+1],z=previousPose[k+2];j.rotation.x=x+(j.rotation.x-x)*a;j.rotation.y=y+(j.rotation.y-y)*a;j.rotation.z=z+(j.rotation.z-z)*a;}pelvis.position.y=yBefore+(pelvis.position.y-yBefore)*a;}
+ if(previous){const s=steps.state,quiet=!emote&&!seated&&!swimming;s.free=quiet?Math.min(1,(s.free??1)+dt*1.6):0;const a=1-Math.exp(-dt*(15+75*striding*s.free**3));const most=Math.max(.05,(s.free<1||!moving?11:22)*elapsed),ease=(from,to)=>from+Math.max(-most,Math.min(most,(to-from)*a)); // limbs travel, they never snap
+  for(let i=0;i<joints.length;i++){const r=joints[i].rotation,k=i*3;r.x=ease(previousPose[k],r.x);r.y=ease(previousPose[k+1],r.y);r.z=ease(previousPose[k+2],r.z);}pelvis.position.y=yBefore+(pelvis.position.y-yBefore)*a;}
 }
