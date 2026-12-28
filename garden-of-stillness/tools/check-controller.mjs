@@ -1,0 +1,22 @@
+// Checks how the controller is read, without a browser: node tools/check-controller.mjs
+import {shape,choosePad,createPadReader,createRepeater,stickDirection,assignLetters,nextInDirection} from '../pad-input.js';
+import assert from 'node:assert';
+const pad=(o={})=>({index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0})),...o});
+const press=(p,i,v=1)=>{p.buttons[i]={pressed:v>.5,value:v};return p;};
+let t=0,list=[];const r=createPadReader({list:()=>list,now:()=>t});
+assert.equal(shape(.12,.1).m,0);assert.ok(shape(.5,0).m>.15&&shape(.5,0).m<.5);assert.equal(shape(1,0).x,1);assert.equal(shape(.8,.8).m,1);assert.equal(shape(NaN,1).m,0);
+assert.equal(r.read().present,false);
+list=[null,press(pad(),0)];let q=r.read();assert.equal(q.pressed.size,0,'the waking press only wakes');
+const r2=createPadReader({list:()=>list,now:()=>t});q=r2.read();assert.equal(q.pressed.size,0,'button already down is ignored');assert.ok(q.active);
+list=[pad()];r2.read();list=[press(pad(),0)];q=r2.read();assert.ok(q.pressed.has('A'));q=r2.read();assert.equal(q.pressed.size,0);assert.ok(q.held.has('A'));t=300;list=[pad()];q=r2.read();assert.equal(q.released.get('A'),300);
+list=[press(pad(),9)];r2.read();r2.settle();q=r2.read();assert.equal(q.held.size,0);list=[pad()];assert.equal(r2.read().released.size,0,'ignored press never releases');
+list=[press(pad(),7,.6)];q=r2.read();assert.equal(q.rt,.6);
+const a=pad({index:0}),b=press(pad({index:1}),2);assert.equal(choosePad([a,b],0).index,1);assert.equal(choosePad([a,pad({index:1})],1).index,1);assert.equal(choosePad([{index:0,connected:true,axes:[],buttons:[]}],0),null);
+const thrower=createPadReader({list:()=>{throw new Error('SecurityError')}});assert.equal(thrower.read().present,false);assert.ok(thrower.blocked);
+list=[];r2.key(195,true);q=r2.read();assert.ok(q.pressed.has('A')&&q.present);r2.key(195,false);assert.ok(r2.read().released.has('A'));r2.key(211,true);assert.equal(r2.read().left.y,-1);r2.key(211,false);assert.equal(r2.read().left.m,0);
+const rep=createRepeater();assert.equal(rep.step('Down',0),'Down');assert.equal(rep.step('Down',200),null);assert.equal(rep.step('Down',380),'Down');assert.equal(rep.step('Down',505),'Down');assert.equal(rep.step(null,510),null);assert.equal(rep.step('Down',520),'Down');
+assert.equal(stickDirection({x:.9,y:.1,m:.9}),'Right');assert.equal(stickDirection({x:.6,y:.6,m:.85}),null);assert.equal(stickDirection({x:0,y:-.8,m:.8}),'Up');
+const m=assignLetters([{id:'great',likes:'AY'},{id:'sit',likes:'XY'},{id:'inspect',likes:'AYX'},{id:'cloak',likes:'YXA'}]);assert.deepEqual([...m],[['great','A'],['sit','X'],['inspect','Y']]);
+const R=(left,top,width=100,height=40)=>({left,top,width,height,right:left+width,bottom:top+height});
+const grid=[R(0,0),R(110,0),R(0,50),R(110,50),R(0,300)];assert.equal(nextInDirection(grid[0],grid,'Down'),2);assert.equal(nextInDirection(grid[1],grid,'Down'),3);assert.equal(nextInDirection(grid[0],grid,'Right'),1);assert.equal(nextInDirection(grid[3],grid,'Down'),4);assert.equal(nextInDirection(grid[2],grid,'Up'),0);assert.equal(nextInDirection(grid[0],grid,'Up'),-1);assert.equal(nextInDirection(grid[0],grid,'Left'),-1);
+console.log('controller reading: all checks pass');

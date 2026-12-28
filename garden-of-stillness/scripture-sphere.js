@@ -28,7 +28,7 @@ export function spherePick(hit,x,y){
  return null;
 }
 export function mountScriptureSphere(canvas,entries,{onSelect,cover=null,pauseButton=null,description=null}={}){
- const ctx=canvas.getContext('2d');if(!ctx||!entries.length)return {focus(){},stop(){}};
+ const ctx=canvas.getContext('2d');if(!ctx||!entries.length)return {turn(){},press(){},focus(){},stop(){}};
  const points=spherePoints(entries.length),reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const art=cover?entries.map(cover):null;
  let yaw=0,pitch=.08,spinning=!reduced,drag=null,hit=[],frame=0,last=0,dirty=true,stopped=false;
@@ -36,7 +36,7 @@ export function mountScriptureSphere(canvas,entries,{onSelect,cover=null,pauseBu
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  function pause(v){spinning=!v;dirty=true;if(pauseButton){pauseButton.textContent=spinning?'Pause rotation':'Resume rotation';pauseButton.setAttribute('aria-pressed',String(!spinning));}}
  if(pauseButton){pauseButton.onclick=()=>pause(spinning);pause(!spinning);}
- const show=(i)=>{if(description){const e=entries[i];description.textContent=e?e.label+' · '+e.detail:'Drag to rotate · tap a visible '+(cover?'cover':'node');}};
+ const show=(i)=>{if(description){const e=entries[i];description.textContent=e?e.label+' · '+e.detail:document.documentElement.dataset.input==='pad'?'Turn it with the right stick · X opens the one in front':'Drag to rotate · tap a visible '+(cover?'cover':'node');}};
  function draw(){
   const box=canvas.getBoundingClientRect(),dpr=Math.min(2,globalThis.devicePixelRatio||1);
   width=box.width;height=box.height;if(width<10||height<10)return;
@@ -79,5 +79,5 @@ export function mountScriptureSphere(canvas,entries,{onSelect,cover=null,pauseBu
  canvas.addEventListener('pointercancel',cancel);canvas.addEventListener('lostpointercapture',cancel);
  canvas.addEventListener('pointerleave',()=>{if(!drag){hover=null;show(null);dirty=true;}});
  canvas.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();pause(true);if(e.key==='ArrowLeft')yaw-=.24;if(e.key==='ArrowRight')yaw+=.24;if(e.key==='ArrowUp')pitch=clamp(pitch-.24,-Math.PI/2,Math.PI/2);if(e.key==='ArrowDown')pitch=clamp(pitch+.24,-Math.PI/2,Math.PI/2);dirty=true;});
- show(null);draw();frame=requestAnimationFrame(loop);return {focus(i){const p=points[i];if(!p)return;pause(true);selected=i;hover=null;yaw=-Math.atan2(p.x,p.z);pitch=Math.atan2(p.y,Math.hypot(p.x,p.z));show(i);dirty=true;},stop(){stopped=true;cancelAnimationFrame(frame);}};
+ show(null);draw();frame=requestAnimationFrame(loop);const centre=()=>projectSphere(points,yaw,pitch).at(-1)?.i??null;return {turn(dx,dy){if(spinning)pause(true);yaw=(yaw+dx)%TAU;pitch=clamp(pitch-dy,-Math.PI/2,Math.PI/2);const i=centre();if(i!==hover){hover=i;show(i);}dirty=true;},press(){const i=hover??centre();if(i===null)return;selected=i;onSelect?.(entries[i],i);},focus(i){const p=points[i];if(!p)return;pause(true);selected=i;hover=null;yaw=-Math.atan2(p.x,p.z);pitch=Math.atan2(p.y,Math.hypot(p.x,p.z));show(i);dirty=true;},stop(){stopped=true;cancelAnimationFrame(frame);}};
 }
