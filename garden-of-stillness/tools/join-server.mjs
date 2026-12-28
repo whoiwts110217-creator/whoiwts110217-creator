@@ -1,10 +1,10 @@
 // Joins this garden to the shared-world server, as a separate candidate folder. Nothing is deployed.
-//   node tools/join-server.mjs <folder with the V91 source> <new folder>
+//   node tools/join-server.mjs <folder with the V91 source> <new folder> [folder with private server additions]
 // The server source is not kept in this repository. Its code is copied unchanged, apart from the two places marked below that only
 // let it carry pictures, letters and sculpted figures, which V91 did not have.
 import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, readdirSync, existsSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
-const SRC = new URL('..', import.meta.url).pathname, [V91, OUT] = process.argv.slice(2); if (!V91 || !OUT) throw Error('Say where the V91 source is, and where to put the candidate.');
+const SRC = new URL('..', import.meta.url).pathname, [V91, OUT, MORE] = process.argv.slice(2); if (!V91 || !OUT) throw Error('Say where the V91 source is, and where to put the candidate.');
 if (existsSync(OUT) && !existsSync(join(OUT, 'CANDIDATE.txt'))) throw Error(OUT + ' already holds something else.');
 const world = readFileSync(join(SRC, 'world.js'), 'utf8'); if (world.includes('THREE lap') || world.includes('window.__g')) throw Error('This is the testing build of world.js.');
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
@@ -30,5 +30,7 @@ for (const [f, name, now] of JSON.parse(readFileSync(join(SRC, 'tools/tests/repl
 edit('tests/bulletin.test.mjs', [['assert.equal(b.root.position.x,BULLETIN_POINT.x);assert.ok(b.root.children.length>=15);', '']]);
 edit('tests/hud-writes.test.mjs', [["'Left: '+trail.state.question[1]", "'← '+trail.state.question[1]"]]);
 edit('tests/garden-clearance.test.mjs', [["const {reservePlant,pathClearance}=actualScene();let seed", "const {reservePlant,pathClearance}=actualScene(),plan={flowers:[],bushes:[],beds:[]},bedKeepouts=[],bedPlots=[],layPlanting=()=>({});let seed"]]);
+// 4. private additions to the server, if a folder with them was given; they are not kept in this repository either
+if (MORE) (await import(new URL('apply.mjs', 'file://' + (MORE.endsWith('/') ? MORE : MORE + '/')).href)).default(OUT, edit);
 writeFileSync(join(OUT, 'CANDIDATE.txt'), 'Garden of Stillness: new art joined to the V91 server. A private candidate, not deployed.\nnpm run build, then npm test, then npm run dev.\n');
 console.log('Candidate ready in ' + OUT);

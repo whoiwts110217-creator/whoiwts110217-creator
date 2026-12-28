@@ -183,6 +183,9 @@ R("strip(Array.from({length:26},(_,i)=>{let r=25+i*1.2,k=a+Math.sin(i*.18)*.1;re
 R("pathHeight=createTerrainHeightSampler(pathTriangles,()=>null);","pathHeight=createTerrainHeightSampler(walkTriangles,()=>null);")
 # The library and the boat are out of sight at first: have their materials made ready quietly, so no first step into a room stutters.
 R("load.hidden=true;if(!navigator","load.hidden=true;setTimeout(()=>{try{renderer.compileAsync(scene,cam).catch(()=>{});}catch{}},400);if(!navigator")
+# the verified owner can put every folding chair back in its row, where the server offers it
+R("import {readOwnerVisitorPermission,mountOwnerVisitor} from './owner-visitor.js';","import {readOwnerVisitorPermission,mountOwnerVisitor,chairRows} from './owner-visitor.js';")
+R("refresh:$('chairRefresh'),chairs,player,presence});","refresh:$('chairRefresh'),chairs,player,presence,ownerRows:ownerVisitorAllowed?chairRows:null});")
 import os
 O=os.environ.get('OUT',O)
 if os.environ.get('TIMING'):

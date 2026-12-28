@@ -6,6 +6,11 @@ export async function readOwnerVisitorPermission(fetcher=fetch){
 export async function ownerVisitorRequest(data,fetcher=fetch){
  try{const r=await fetcher('/api/owner-visitor',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify(data)});const d=await r.json();return {ok:r.ok&&d.ok===true,status:r.status,...(r.ok&&d.ok===true?{visitor:d.visitor}:{error:typeof d.error==='string'?d.error:'Owner controls unavailable.'})};}catch{return {ok:false,status:0,error:'Connection unavailable. Try again.'};}
 }
+// Every folding chair back in its own row. The server checks the owner again, and says how many chairs are away from their place.
+// apply=false only asks. A server without this step answers with an error, and then nothing is offered.
+export async function chairRows(apply,fetcher=fetch){
+ try{const r=await fetcher('/api/owner-visitor',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify({action:'chairRows',apply:apply===true})}),d=await r.json();return r.ok&&d.ok===true&&Number.isInteger(d.moved)?{ok:true,moved:d.moved}:{ok:false,error:typeof d.error==='string'?d.error:'Not available now.'};}catch{return {ok:false,error:'Connection unavailable. Try again.'};}
+}
 export function validOwnerVisitor(v,alias){
  return !!v&&v.alias===alias&&Number.isSafeInteger(v.joinedAt)&&v.joinedAt>0&&typeof v.label==='string'&&v.label.length<=40&&typeof v.remembered==='boolean';
 }
